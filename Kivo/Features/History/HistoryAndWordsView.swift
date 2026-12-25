@@ -8,11 +8,28 @@ struct HistoryAndWordsView: View {
     @State private var searchQuery: String = ""
     @State private var modeFilter: DictationMode?
     @State private var showAddWordSheet = false
-    @State private var newSpokenPhrase = ""
-    @State private var newReplacement = ""
+    @State private var editingEntry: VocabularyEntry?
+    @State private var draftSpoken = ""
+    @State private var draftReplacement = ""
     @State private var testSpokenInput = ""
 
     private let cleanupEngine = TextCleanupEngine()
+
+    private let devPresetPack: [(String, String)] = [
+        ("kuber netties", "Kubernetes"),
+        ("post gress", "PostgreSQL"),
+        ("swift u i", "SwiftUI"),
+        ("type script", "TypeScript"),
+        ("graph q l", "GraphQL"),
+        ("tori", "Tauri")
+    ]
+
+    private let productPresetPack: [(String, String)] = [
+        ("super base", "Supabase"),
+        ("cloud flare", "Cloudflare"),
+        ("open a i", "OpenAI"),
+        ("kivo", "Kivo")
+    ]
 
     private var filteredHistory: [DictationEntry] {
         container.history.filter { entry in
@@ -31,26 +48,36 @@ struct HistoryAndWordsView: View {
 
                 VStack(spacing: 14) {
                     HStack {
-                        Text(segment == 0 ? "History" : "Your Words")
-                            .font(KivoTheme.display(28, weight: .bold))
-                            .tracking(-0.5)
-                            .foregroundStyle(KivoTheme.ink)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(segment == 0 ? "History" : "Your Words")
+                                .font(KivoTheme.display(30, weight: .bold))
+                                .tracking(-0.7)
+                                .foregroundStyle(KivoTheme.ink)
+                            Text(segment == 0 ? "Encrypted on-device · Auto-purged after 30 days" : "Names, acronyms & jargon Kivo always spells right")
+                                .font(KivoTheme.text(12))
+                                .foregroundStyle(KivoTheme.muted)
+                        }
                         Spacer()
                         if segment == 1 {
                             Button {
+                                editingEntry = nil
+                                draftSpoken = ""
+                                draftReplacement = ""
                                 showAddWordSheet = true
                             } label: {
                                 Label("Add", systemImage: "plus")
                                     .font(KivoTheme.text(13, weight: .semibold))
                                     .foregroundStyle(KivoTheme.inverseInk)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 7)
+                                    .padding(.horizontal, 13)
+                                    .padding(.vertical, 8)
                                     .background(KivoTheme.ink, in: Capsule())
                             }
                         } else if !container.history.isEmpty {
                             Button("Clear") {
                                 container.store.deleteAllHistory()
                                 container.history = []
+                                container.localVaultBytes = container.store.localVaultByteSize()
+                                container.syncBridgeState()
                                 container.showToast("History deleted")
                             }
                             .font(KivoTheme.text(13, weight: .medium))
@@ -58,7 +85,7 @@ struct HistoryAndWordsView: View {
                         }
                     }
                     .padding(.horizontal, KivoTheme.gutter)
-                    .padding(.top, 14)
+                    .padding(.top, 12)
 
                     Picker("Library Section", selection: $segment) {
                         Text("History (30d)").tag(0)
@@ -76,7 +103,7 @@ struct HistoryAndWordsView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showAddWordSheet) {
-                addWordSheet
+                wordEditorSheet
             }
         }
     }
@@ -85,11 +112,24 @@ struct HistoryAndWordsView: View {
 
     private var historySection: some View {
         VStack(spacing: 12) {
+            if container.preferences.saveHistory30Days && !container.history.isEmpty {
+                HStack(spacing: 0) {
+                    metricTile(value: "\(container.history.count)", label: "Transcripts")
+                    Divider().frame(height: 24).overlay(KivoTheme.hairline)
+                    metricTile(value: "\(container.totalWordsDictated30d)", label: "Words")
+                    Divider().frame(height: 24).overlay(KivoTheme.hairline)
+                    metricTile(value: "~\(container.estimatedMinutesSaved30d)m", label: "Time saved")
+                }
+                .padding(.vertical, 10)
+                .kivoCard(radius: 14)
+                .padding(.horizontal, KivoTheme.gutter)
+            }
+
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(KivoTheme.muted)
                 TextField("Search local transcripts…", text: $searchQuery)
-                    .font(KivoTheme.text(15))
+                    .font(KivoTheme.text(14))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
@@ -128,9 +168,9 @@ struct HistoryAndWordsView: View {
             } else if filteredHistory.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "clock.badge.checkmark")
-                        .font(.system(size: 26, weight: .light))
+                        .font(.system(size: 28, weight: .light))
                         .foregroundStyle(KivoTheme.muted)
-                    Text("No transcripts yet")
+                    Text(searchQuery.isEmpty ? "No transcripts yet" : "No matching transcripts")
                         .font(KivoTheme.text(16, weight: .semibold))
                         .foregroundStyle(KivoTheme.ink)
                     Text("All dictations stay encrypted on your iPhone and automatically delete after 30 days.")
@@ -146,8 +186,8 @@ struct HistoryAndWordsView: View {
             } else {
                 List {
                     ForEach(filteredHistory) { entry in
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 6) {
                                 Text(entry.mode.title.uppercased())
                                     .font(KivoTheme.mono(10, weight: .semibold))
                                     .foregroundStyle(KivoTheme.ink)
@@ -155,12 +195,15 @@ struct HistoryAndWordsView: View {
                                     .padding(.vertical, 3)
                                     .background(KivoTheme.background, in: Capsule())
                                 if entry.source == .flowKeyboard {
-                                    Text("FLOW KEYBOARD")
-                                        .font(KivoTheme.mono(9, weight: .medium))
-                                        .foregroundStyle(KivoTheme.muted)
+                                    Text("FLOW")
+                                        .font(KivoTheme.mono(9, weight: .semibold))
+                                        .foregroundStyle(KivoTheme.verified)
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 3)
+                                        .background(KivoTheme.verifiedSoft, in: Capsule())
                                 }
                                 Spacer()
-                                Text("Deletes in \(entry.daysRemaining())d")
+                                Text("\(entry.daysRemaining())d left")
                                     .font(KivoTheme.mono(10))
                                     .foregroundStyle(KivoTheme.muted)
                             }
@@ -168,25 +211,38 @@ struct HistoryAndWordsView: View {
                             Text(entry.cleanedText)
                                 .font(entry.mode == .code ? KivoTheme.mono(14) : KivoTheme.text(15))
                                 .foregroundStyle(KivoTheme.ink)
+                                .lineSpacing(3)
 
-                            HStack {
+                            HStack(spacing: 14) {
                                 Text(entry.createdAt, style: .relative)
                                     .font(KivoTheme.text(11))
                                     .foregroundStyle(KivoTheme.muted)
+
                                 Spacer()
+
+                                Button {
+                                    container.loadEntryIntoDictateCanvas(entry)
+                                } label: {
+                                    Label("Reformat", systemImage: "arrow.triangle.2.circlepath")
+                                        .font(KivoTheme.text(12, weight: .medium))
+                                        .foregroundStyle(KivoTheme.body)
+                                }
+                                .buttonStyle(.plain)
+
                                 Button {
                                     UIPasteboard.general.string = entry.cleanedText
+                                    UINotificationFeedbackGenerator().notificationOccurred(.success)
                                     container.showToast("Copied")
                                 } label: {
                                     Label("Copy", systemImage: "doc.on.doc")
-                                        .font(KivoTheme.text(12, weight: .medium))
+                                        .font(KivoTheme.text(12, weight: .semibold))
                                         .foregroundStyle(KivoTheme.ink)
                                 }
                                 .buttonStyle(.plain)
                             }
                         }
                         .padding(14)
-                        .kivoCard()
+                        .kivoCard(radius: 16)
                         .listRowInsets(EdgeInsets(top: 5, leading: KivoTheme.gutter, bottom: 5, trailing: KivoTheme.gutter))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
@@ -210,14 +266,16 @@ struct HistoryAndWordsView: View {
     private var vocabularySection: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 14) {
+                // Live tester card
                 VStack(alignment: .leading, spacing: 8) {
                     Text("LIVE CORRECTION TESTER")
                         .font(KivoTheme.mono(10, weight: .semibold))
                         .foregroundStyle(KivoTheme.muted)
                     TextField("Try: um deploy post gress on kuber netties", text: $testSpokenInput)
                         .font(KivoTheme.text(14))
-                        .padding(10)
+                        .padding(11)
                         .background(KivoTheme.background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(KivoTheme.hairline, lineWidth: 1))
                     if !testSpokenInput.isEmpty {
                         let preview = cleanupEngine.clean(
                             rawTranscript: testSpokenInput,
@@ -225,26 +283,77 @@ struct HistoryAndWordsView: View {
                             vocabulary: container.vocabulary,
                             preferences: container.preferences
                         ).cleanedText
-                        Text(preview.isEmpty ? "(filtered as filler)" : preview)
-                            .font(KivoTheme.text(15, weight: .semibold))
-                            .foregroundStyle(KivoTheme.ink)
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(KivoTheme.verified)
+                            Text(preview.isEmpty ? "(filtered as filler)" : preview)
+                                .font(KivoTheme.text(15, weight: .semibold))
+                                .foregroundStyle(KivoTheme.ink)
+                        }
                     }
                 }
                 .padding(14)
                 .kivoCard()
 
+                // One-tap preset packs
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("QUICK PRESET PACKS")
+                        .font(KivoTheme.mono(10, weight: .semibold))
+                        .foregroundStyle(KivoTheme.muted)
+                    HStack(spacing: 8) {
+                        Button {
+                            container.addVocabularyPresetPack(devPresetPack)
+                        } label: {
+                            Label("Engineering Pack", systemImage: "chevron.left.forwardslash.chevron.right")
+                                .font(KivoTheme.text(12, weight: .semibold))
+                                .foregroundStyle(KivoTheme.ink)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                                .background(KivoTheme.background, in: Capsule())
+                                .overlay(Capsule().strokeBorder(KivoTheme.hairline, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            container.addVocabularyPresetPack(productPresetPack)
+                        } label: {
+                            Label("Product & Cloud", systemImage: "sparkles")
+                                .font(KivoTheme.text(12, weight: .semibold))
+                                .foregroundStyle(KivoTheme.ink)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                                .background(KivoTheme.background, in: Capsule())
+                                .overlay(Capsule().strokeBorder(KivoTheme.hairline, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(14)
+                .kivoCard()
+
+                // Custom word list
                 VStack(spacing: 0) {
                     ForEach(Array(container.vocabulary.enumerated()), id: \.element.id) { index, item in
                         HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(item.spokenPhrase)
-                                    .font(KivoTheme.mono(13))
-                                    .foregroundStyle(KivoTheme.muted)
-                                Text(item.replacement)
-                                    .font(KivoTheme.text(16, weight: .semibold))
-                                    .foregroundStyle(KivoTheme.ink)
+                            Button {
+                                editingEntry = item
+                                draftSpoken = item.spokenPhrase
+                                draftReplacement = item.replacement
+                                showAddWordSheet = true
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.spokenPhrase)
+                                        .font(KivoTheme.mono(12))
+                                        .foregroundStyle(KivoTheme.muted)
+                                    Text(item.replacement)
+                                        .font(KivoTheme.text(16, weight: .semibold))
+                                        .foregroundStyle(KivoTheme.ink)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            Spacer()
+                            .buttonStyle(.plain)
+
                             Button {
                                 container.deleteVocabulary(id: item.id)
                             } label: {
@@ -264,24 +373,24 @@ struct HistoryAndWordsView: View {
                 .kivoCard()
             }
             .padding(.horizontal, KivoTheme.gutter)
-            .padding(.bottom, 24)
+            .padding(.bottom, 26)
         }
     }
 
-    private var addWordSheet: some View {
+    private var wordEditorSheet: some View {
         NavigationStack {
             Form {
                 Section("When speech recognition hears") {
-                    TextField("e.g. kuber netties", text: $newSpokenPhrase)
+                    TextField("e.g. kuber netties", text: $draftSpoken)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                 }
                 Section("Kivo writes") {
-                    TextField("e.g. Kubernetes", text: $newReplacement)
+                    TextField("e.g. Kubernetes", text: $draftReplacement)
                         .autocorrectionDisabled()
                 }
             }
-            .navigationTitle("Add Word")
+            .navigationTitle(editingEntry == nil ? "Add Word" : "Edit Word")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -289,16 +398,32 @@ struct HistoryAndWordsView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        container.addVocabulary(spoken: newSpokenPhrase, replacement: newReplacement)
-                        newSpokenPhrase = ""
-                        newReplacement = ""
+                        if var existing = editingEntry {
+                            existing.spokenPhrase = draftSpoken.trimmingCharacters(in: .whitespacesAndNewlines)
+                            existing.replacement = draftReplacement.trimmingCharacters(in: .whitespacesAndNewlines)
+                            container.updateVocabulary(existing)
+                        } else {
+                            container.addVocabulary(spoken: draftSpoken, replacement: draftReplacement)
+                        }
                         showAddWordSheet = false
                     }
-                    .disabled(newSpokenPhrase.trimmingCharacters(in: .whitespaces).isEmpty || newReplacement.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(draftSpoken.trimmingCharacters(in: .whitespaces).isEmpty || draftReplacement.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
         }
         .presentationDetents([.medium])
+    }
+
+    private func metricTile(value: String, label: String) -> some View {
+        VStack(spacing: 1) {
+            Text(value)
+                .font(KivoTheme.mono(14, weight: .bold))
+                .foregroundStyle(KivoTheme.ink)
+            Text(label)
+                .font(KivoTheme.text(10))
+                .foregroundStyle(KivoTheme.muted)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func filterChip(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {

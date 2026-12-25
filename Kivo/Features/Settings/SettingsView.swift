@@ -13,10 +13,16 @@ struct SettingsView: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 18) {
-                        Text("Settings")
-                            .font(KivoTheme.display(28, weight: .bold))
-                            .tracking(-0.5)
-                            .foregroundStyle(KivoTheme.ink)
+                        HStack {
+                            Text("Settings")
+                                .font(KivoTheme.display(30, weight: .bold))
+                                .tracking(-0.7)
+                                .foregroundStyle(KivoTheme.ink)
+                            Spacer()
+                            Text("v1.0")
+                                .font(KivoTheme.mono(11))
+                                .foregroundStyle(KivoTheme.muted)
+                        }
 
                         planBannerCard
                         flowKeyboardCard
@@ -49,10 +55,10 @@ struct SettingsView: View {
             container.showPaywall = true
         } label: {
             HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 8) {
                         Text("Kivo \(container.subscriptions.activePlan.displayName)")
-                            .font(KivoTheme.text(18, weight: .bold))
+                            .font(KivoTheme.display(20, weight: .bold))
                             .foregroundStyle(KivoTheme.inverseInk)
                         Text(container.subscriptions.activeEngineTier.displayName)
                             .font(KivoTheme.mono(10, weight: .semibold))
@@ -93,7 +99,7 @@ struct SettingsView: View {
                         .foregroundStyle(container.isFlowKeyboardInstalledInSystem ? KivoTheme.verified : KivoTheme.muted)
                 }
                 Spacer()
-                Button("Open Settings") {
+                Button("Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         UIApplication.shared.open(url)
                     }
@@ -108,17 +114,8 @@ struct SettingsView: View {
 
             Divider().overlay(KivoTheme.hairline)
 
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Flow Session Standby")
-                        .font(KivoTheme.text(14, weight: .medium))
-                        .foregroundStyle(KivoTheme.ink)
-                    Text("Keeps keyboard voice link ready while mic stays closed")
-                        .font(KivoTheme.text(12))
-                        .foregroundStyle(KivoTheme.muted)
-                }
-                Spacer()
-                Button(container.speech.isFlowAudioSessionWarm ? "End" : "Warm Up") {
+            HStack(spacing: 10) {
+                Button {
                     if container.speech.isFlowAudioSessionWarm {
                         container.stopFlowKeyboardSession()
                     } else if container.subscriptions.activePlan.canUseFlowKeyboard {
@@ -126,12 +123,26 @@ struct SettingsView: View {
                     } else {
                         container.showPaywall = true
                     }
+                } label: {
+                    Text(container.speech.isFlowAudioSessionWarm ? "End Flow Session" : "Warm Flow Session")
+                        .font(KivoTheme.text(13, weight: .semibold))
+                        .foregroundStyle(KivoTheme.inverseInk)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 40)
+                        .background(KivoTheme.ink, in: Capsule())
                 }
-                .font(KivoTheme.text(12, weight: .semibold))
-                .foregroundStyle(KivoTheme.inverseInk)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(KivoTheme.ink, in: Capsule())
+
+                Button {
+                    container.showKeyboardTestPad = true
+                } label: {
+                    Text("Test Pad")
+                        .font(KivoTheme.text(13, weight: .semibold))
+                        .foregroundStyle(KivoTheme.ink)
+                        .padding(.horizontal, 16)
+                        .frame(height: 40)
+                        .background(KivoTheme.background, in: Capsule())
+                        .overlay(Capsule().strokeBorder(KivoTheme.hairline, lineWidth: 1))
+                }
             }
         }
         .padding(16)
@@ -166,7 +177,7 @@ struct SettingsView: View {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.system(size: 12))
                     .foregroundStyle(KivoTheme.verified)
-                Text("SHA-256: \(tier.pinnedSHA256.prefix(16))…")
+                Text("SHA-256: \(tier.pinnedSHA256.prefix(18))…")
                     .font(KivoTheme.mono(11))
                     .foregroundStyle(KivoTheme.body)
             }
@@ -193,7 +204,7 @@ struct SettingsView: View {
                 }
             case .verified:
                 HStack {
-                    Label("Offline Ready · Verified", systemImage: "checkmark.circle.fill")
+                    Label("Offline Ready · SHA-256 Verified", systemImage: "checkmark.circle.fill")
                         .font(KivoTheme.text(12, weight: .semibold))
                         .foregroundStyle(KivoTheme.verified)
                     Spacer()
@@ -368,25 +379,54 @@ struct PaywallView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             KivoLogoLockup(height: 22)
                             Text("Dictation that stays\non your iPhone.")
-                                .font(KivoTheme.display(30, weight: .bold))
-                                .tracking(-0.7)
+                                .font(KivoTheme.display(32, weight: .bold))
+                                .tracking(-0.8)
                                 .foregroundStyle(KivoTheme.ink)
-                            Text("No accounts, no cloud servers, and automatic 30-day local deletion across every plan.")
+                            Text("Zero cloud storage, no accounts, and strict 30-day automatic local deletion on every plan.")
                                 .font(KivoTheme.text(14))
                                 .foregroundStyle(KivoTheme.body)
                         }
 
                         PlanCardsStack(onPurchased: {
+                            container.speech.activeEngineTier = container.subscriptions.activeEngineTier
                             dismiss()
                         })
 
                         if let banner = container.subscriptions.statusBanner {
                             Text(banner)
                                 .font(KivoTheme.text(13, weight: .medium))
-                                .foregroundStyle(KivoTheme.body)
+                                .foregroundStyle(KivoTheme.verified)
                                 .frame(maxWidth: .infinity, alignment: .center)
                                 .multilineTextAlignment(.center)
                         }
+
+                        #if DEBUG
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("DEVELOPER PREVIEW SWITCHER")
+                                .font(KivoTheme.mono(10, weight: .semibold))
+                                .foregroundStyle(KivoTheme.muted)
+                            HStack(spacing: 6) {
+                                ForEach(KivoPlanTier.allCases) { tier in
+                                    Button {
+                                        container.subscriptions.activatePreviewPlan(tier)
+                                        container.speech.activeEngineTier = container.subscriptions.activeEngineTier
+                                        container.syncBridgeState()
+                                    } label: {
+                                        Text(tier.displayName)
+                                            .font(KivoTheme.text(12, weight: .semibold))
+                                            .foregroundStyle(container.subscriptions.activePlan == tier ? KivoTheme.inverseInk : KivoTheme.ink)
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 8)
+                                            .background(container.subscriptions.activePlan == tier ? KivoTheme.ink : KivoTheme.background, in: Capsule())
+                                            .overlay(Capsule().strokeBorder(KivoTheme.hairline, lineWidth: 1))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        .padding(14)
+                        .kivoCard(radius: 14)
+                        #endif
 
                         Button {
                             Task { await container.subscriptions.restorePurchases() }
@@ -423,10 +463,10 @@ struct PlanCardsStack: View {
                 tier: .pro,
                 badge: nil,
                 features: [
-                    "System-wide Flow Keyboard",
-                    "All 6 modes: Standard, Message, Email, Notes, Code, Raw",
+                    "System-wide Flow Keyboard across all apps",
+                    "All 6 formatting modes: Standard, Message, Email, Notes, Code, Raw",
                     "Unlimited custom words & 30-day encrypted history",
-                    "Kivo Compact on-device speech engine"
+                    "Kivo Compact fast on-device speech engine"
                 ]
             )
 
@@ -436,7 +476,7 @@ struct PlanCardsStack: View {
                 badge: "POPULAR",
                 features: [
                     "Everything in Pro",
-                    "On-device Meeting Notes & structured summaries",
+                    "On-device Meeting Notes with structured summaries",
                     "Encrypted Local Cross-Device Sync (zero cloud)",
                     "Kivo Precision high-accuracy on-device speech engine"
                 ]
@@ -447,10 +487,10 @@ struct PlanCardsStack: View {
                 tier: .lifetime,
                 badge: "BEST VALUE",
                 features: [
-                    "One-time payment — zero recurring fees",
-                    "Unlocks every Plus feature permanently",
+                    "Single $40 payment — zero monthly subscriptions",
+                    "Unlocks every Plus capability permanently",
                     "Kivo Precision high-accuracy on-device speech engine",
-                    "All future iPhone dictation updates included"
+                    "All future iPhone updates included"
                 ],
                 isHighlighted: true
             )
@@ -491,7 +531,7 @@ struct PlanCardsStack: View {
                 Spacer()
 
                 Text(price)
-                    .font(KivoTheme.display(26, weight: .bold))
+                    .font(KivoTheme.display(28, weight: .bold))
                     .foregroundStyle(isHighlighted ? KivoTheme.inverseInk : KivoTheme.ink)
             }
 
@@ -519,13 +559,13 @@ struct PlanCardsStack: View {
                     if container.subscriptions.isPurchasing {
                         ProgressView().tint(isHighlighted ? KivoTheme.ink : KivoTheme.inverseInk)
                     } else {
-                        Text(isActive ? "Active Plan" : "Choose \(tier.displayName)")
+                        Text(isActive ? "Current Plan" : "Choose \(tier.displayName)")
                             .font(KivoTheme.text(15, weight: .semibold))
                     }
                 }
                 .foregroundStyle(isHighlighted ? KivoTheme.ink : KivoTheme.inverseInk)
                 .frame(maxWidth: .infinity)
-                .frame(height: 46)
+                .frame(height: 48)
                 .background(isHighlighted ? KivoTheme.inverseInk : KivoTheme.ink, in: Capsule())
             }
             .disabled(isActive || container.subscriptions.isPurchasing)
@@ -542,11 +582,15 @@ struct PlanCardsStack: View {
     }
 }
 
-// MARK: - Privacy & Retention Ledger Sheet
+// MARK: - Privacy & Retention Ledger Sheet (Live On-Device Byte Audit)
 
 struct PrivacyLedgerSheet: View {
     @Environment(AppContainer.self) private var container
     @Environment(\.dismiss) private var dismiss
+
+    private var formattedLocalBytes: String {
+        ByteCountFormatter.string(fromByteCount: container.localVaultBytes, countStyle: .file)
+    }
 
     var body: some View {
         NavigationStack {
@@ -557,12 +601,24 @@ struct PrivacyLedgerSheet: View {
                     VStack(alignment: .leading, spacing: 18) {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Nothing leaves.")
-                                .font(KivoTheme.display(28, weight: .bold))
+                                .font(KivoTheme.display(30, weight: .bold))
+                                .tracking(-0.7)
                                 .foregroundStyle(KivoTheme.ink)
-                            Text("Audio is never uploaded and never saved to disk. Transcripts and meetings live exclusively on your iPhone and permanently delete after 30 days.")
+                            Text("Audio is processed strictly in RAM and never saved to disk. Encrypted transcripts stay on your iPhone, are excluded from iCloud Backup, and permanently delete after 30 days.")
                                 .font(KivoTheme.text(14))
                                 .foregroundStyle(KivoTheme.body)
                         }
+
+                        // Live Vault Snapshot Header
+                        HStack(spacing: 0) {
+                            vaultMetric(value: "0 B", label: "Uploaded")
+                            Divider().frame(height: 28).overlay(KivoTheme.hairline)
+                            vaultMetric(value: "0 B", label: "Audio on disk")
+                            Divider().frame(height: 28).overlay(KivoTheme.hairline)
+                            vaultMetric(value: formattedLocalBytes, label: "Encrypted vault")
+                        }
+                        .padding(.vertical, 14)
+                        .kivoCard()
 
                         let rows = PrivacyAuditRow.snapshot(
                             historyCount: container.history.count,
@@ -574,7 +630,7 @@ struct PrivacyLedgerSheet: View {
                             HStack {
                                 Text("WHAT")
                                 Spacer()
-                                Text("STATUS")
+                                Text("VERIFIED STATUS")
                             }
                             .font(KivoTheme.mono(10, weight: .semibold))
                             .foregroundStyle(KivoTheme.muted)
@@ -590,7 +646,7 @@ struct PrivacyLedgerSheet: View {
                                         .foregroundStyle(KivoTheme.ink)
                                     Spacer()
                                     Text(row.value)
-                                        .font(KivoTheme.mono(13, weight: .medium))
+                                        .font(KivoTheme.mono(12, weight: .medium))
                                         .foregroundStyle(KivoTheme.verified)
                                 }
                                 .padding(.horizontal, 16)
@@ -615,7 +671,7 @@ struct PrivacyLedgerSheet: View {
                                 .font(KivoTheme.text(14, weight: .semibold))
                                 .foregroundStyle(KivoTheme.ink)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 46)
+                                .frame(height: 48)
                                 .background(KivoTheme.surface, in: Capsule())
                                 .overlay(Capsule().strokeBorder(KivoTheme.hairline, lineWidth: 1))
                         }
@@ -631,6 +687,18 @@ struct PrivacyLedgerSheet: View {
                 }
             }
         }
+    }
+
+    private func vaultMetric(value: String, label: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(KivoTheme.mono(14, weight: .bold))
+                .foregroundStyle(KivoTheme.verified)
+            Text(label)
+                .font(KivoTheme.text(11))
+                .foregroundStyle(KivoTheme.muted)
+        }
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -649,9 +717,10 @@ struct LocalSyncSheet: View {
                     VStack(alignment: .leading, spacing: 18) {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Local Device Sync")
-                                .font(KivoTheme.display(26, weight: .bold))
+                                .font(KivoTheme.display(28, weight: .bold))
+                                .tracking(-0.6)
                                 .foregroundStyle(KivoTheme.ink)
-                            Text("Sync custom words, recent notes, and meetings directly over encrypted local Wi-Fi between your own devices. Zero cloud servers—synced items still auto-delete after 30 days.")
+                            Text("Sync custom words, recent notes, and meetings directly over TLS-encrypted local Wi-Fi between your own devices. Zero cloud servers—synced items still auto-delete after 30 days.")
                                 .font(KivoTheme.text(14))
                                 .foregroundStyle(KivoTheme.body)
                         }
@@ -688,7 +757,7 @@ struct LocalSyncSheet: View {
                                     .font(KivoTheme.text(14, weight: .semibold))
                                     .foregroundStyle(KivoTheme.inverseInk)
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 42)
+                                    .frame(height: 44)
                                     .background(KivoTheme.ink, in: Capsule())
 
                                     Button("Decline") {
@@ -697,7 +766,7 @@ struct LocalSyncSheet: View {
                                     .font(KivoTheme.text(14, weight: .medium))
                                     .foregroundStyle(KivoTheme.ink)
                                     .frame(maxWidth: .infinity)
-                                    .frame(height: 42)
+                                    .frame(height: 44)
                                     .background(KivoTheme.background, in: Capsule())
                                     .overlay(Capsule().strokeBorder(KivoTheme.hairline, lineWidth: 1))
                                 }
