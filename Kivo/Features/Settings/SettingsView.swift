@@ -187,43 +187,70 @@ struct SettingsView: View {
                 Button {
                     Task { await container.modelManager.installOnDevicePackage(for: tier) }
                 } label: {
-                    Text("Verify & Prepare Offline Package")
-                        .font(KivoTheme.text(13, weight: .semibold))
+                    Label("Download Model (~\(tier.estimatedSizeMB) MB)", systemImage: "arrow.down.circle.fill")
+                        .font(KivoTheme.text(14, weight: .semibold))
                         .foregroundStyle(KivoTheme.inverseInk)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 40)
+                        .frame(height: 44)
                         .background(KivoTheme.ink, in: Capsule())
                 }
             case .preparing(let progress, let stage):
                 VStack(alignment: .leading, spacing: 6) {
                     ProgressView(value: progress)
                         .tint(KivoTheme.ink)
-                    Text(stage)
-                        .font(KivoTheme.mono(11))
-                        .foregroundStyle(KivoTheme.muted)
+                    HStack {
+                        Text(stage)
+                            .font(KivoTheme.mono(11))
+                            .foregroundStyle(KivoTheme.muted)
+                        Spacer()
+                        Text("\(Int(progress * 100))%")
+                            .font(KivoTheme.mono(11, weight: .semibold))
+                            .foregroundStyle(KivoTheme.ink)
+                    }
                 }
             case .verified(_, _, let neuralInstalled):
-                HStack {
-                    Label(neuralInstalled ? "Neural Model Installed · Offline Ready" : "Offline Ready · SHA-256 Verified", systemImage: "checkmark.circle.fill")
+                VStack(alignment: .leading, spacing: 10) {
+                    Label(neuralInstalled ? "Model Downloaded · Offline Ready" : "Offline Ready · SHA-256 Verified", systemImage: "checkmark.circle.fill")
                         .font(KivoTheme.text(12, weight: .semibold))
                         .foregroundStyle(KivoTheme.verified)
-                    Spacer()
-                    Button("Remove") {
-                        container.modelManager.removePackage(for: tier)
+                    HStack(spacing: 10) {
+                        Button {
+                            Task { await container.modelManager.installOnDevicePackage(for: tier) }
+                        } label: {
+                            Label("Re-download Model", systemImage: "arrow.down.circle")
+                                .font(KivoTheme.text(12, weight: .semibold))
+                                .foregroundStyle(KivoTheme.ink)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 36)
+                                .background(KivoTheme.background, in: Capsule())
+                                .overlay(Capsule().strokeBorder(KivoTheme.hairline, lineWidth: 1))
+                        }
+                        Button("Remove") {
+                            container.modelManager.removePackage(for: tier)
+                        }
+                        .font(KivoTheme.text(12, weight: .medium))
+                        .foregroundStyle(KivoTheme.muted)
+                        .padding(.horizontal, 14)
+                        .frame(height: 36)
+                        .background(KivoTheme.background, in: Capsule())
+                        .overlay(Capsule().strokeBorder(KivoTheme.hairline, lineWidth: 1))
                     }
-                    .font(KivoTheme.text(12, weight: .medium))
-                    .foregroundStyle(KivoTheme.muted)
                 }
             case .failed(let reason):
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text(reason)
                         .font(KivoTheme.text(12))
                         .foregroundStyle(KivoTheme.danger)
-                    Button("Retry Verification") {
+                    Button {
                         Task { await container.modelManager.installOnDevicePackage(for: tier) }
+                    } label: {
+                        Label("Download Model Again", systemImage: "arrow.clockwise.circle.fill")
+                            .font(KivoTheme.text(13, weight: .semibold))
+                            .foregroundStyle(KivoTheme.inverseInk)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 42)
+                            .background(KivoTheme.ink, in: Capsule())
                     }
-                    .font(KivoTheme.text(12, weight: .semibold))
-                    .foregroundStyle(KivoTheme.ink)
                 }
             }
         }

@@ -152,6 +152,32 @@ struct DictateView: View {
         let tier = container.subscriptions.activeEngineTier
         let state = container.modelManager.state(for: tier)
         switch state {
+        case .notInstalled:
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(tier.displayName) not downloaded")
+                        .font(KivoTheme.text(12, weight: .semibold))
+                        .foregroundStyle(KivoTheme.ink)
+                    Text("On-device speech model (~\(tier.estimatedSizeMB) MB)")
+                        .font(KivoTheme.mono(10))
+                        .foregroundStyle(KivoTheme.muted)
+                }
+                Spacer()
+                Button {
+                    Task { await container.modelManager.installOnDevicePackage(for: tier) }
+                } label: {
+                    Label("Download Model", systemImage: "arrow.down.circle.fill")
+                        .font(KivoTheme.text(12, weight: .semibold))
+                        .foregroundStyle(KivoTheme.inverseInk)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(KivoTheme.ink, in: Capsule())
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .kivoCard(radius: 14)
+            .padding(.bottom, 10)
         case .preparing(let progress, let stage):
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
