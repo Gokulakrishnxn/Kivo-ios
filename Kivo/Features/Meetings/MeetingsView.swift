@@ -4,6 +4,16 @@ import SwiftUI
 struct MeetingsView: View {
     @Environment(AppContainer.self) private var container
     @State private var selectedMeeting: MeetingNote?
+    @State private var searchQuery: String = ""
+
+    private var filteredMeetings: [MeetingNote] {
+        guard !searchQuery.isEmpty else { return container.meetings }
+        return container.meetings.filter { note in
+            note.title.localizedCaseInsensitiveContains(searchQuery) ||
+            note.summary.localizedCaseInsensitiveContains(searchQuery) ||
+            note.fullTranscript.localizedCaseInsensitiveContains(searchQuery)
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -24,9 +34,22 @@ struct MeetingsView: View {
                             liveTranscriptCard
                         }
 
-                        if container.meetings.isEmpty && !container.isRecordingMeeting {
+                        if !container.meetings.isEmpty {
+                            HStack(spacing: 8) {
+                                Image(systemName: "magnifyingglass")
+                                    .foregroundStyle(KivoTheme.muted)
+                                TextField("Search meeting notes & action items…", text: $searchQuery)
+                                    .font(KivoTheme.text(14))
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(KivoTheme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(KivoTheme.hairline, lineWidth: 1))
+                        }
+
+                        if filteredMeetings.isEmpty && !container.isRecordingMeeting {
                             emptyStateCard
-                        } else if !container.meetings.isEmpty {
+                        } else if !filteredMeetings.isEmpty {
                             VStack(alignment: .leading, spacing: 10) {
                                 HStack {
                                     Text("ON-DEVICE MEETINGS")
@@ -38,7 +61,7 @@ struct MeetingsView: View {
                                         .foregroundStyle(KivoTheme.muted)
                                 }
 
-                                ForEach(container.meetings) { meeting in
+                                ForEach(filteredMeetings) { meeting in
                                     Button {
                                         selectedMeeting = meeting
                                     } label: {
@@ -61,18 +84,18 @@ struct MeetingsView: View {
     }
 
     private var headerSection: some View {
-        HStack {
+        HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Meeting Notes")
-                    .font(KivoTheme.display(28, weight: .bold))
-                    .tracking(-0.5)
+                    .font(KivoTheme.display(30, weight: .bold))
+                    .tracking(-0.7)
                     .foregroundStyle(KivoTheme.ink)
-                Text("RAM-only audio · Structured summary on-device")
+                Text("RAM-only audio · Rolling capture · On-device summary")
                     .font(KivoTheme.text(13))
                     .foregroundStyle(KivoTheme.muted)
             }
             Spacer()
-            Text(container.subscriptions.activePlan.canUseMeetingNotes ? "Plus Active" : "Plus · $6")
+            Text(container.subscriptions.activePlan.canUseMeetingNotes ? "Active" : "Plus · $6")
                 .font(KivoTheme.mono(11, weight: .semibold))
                 .foregroundStyle(container.subscriptions.activePlan.canUseMeetingNotes ? KivoTheme.verified : KivoTheme.ink)
                 .padding(.horizontal, 10)
@@ -82,62 +105,120 @@ struct MeetingsView: View {
     }
 
     private var plusUpgradeCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                Image(systemName: "waveform.and.magnifyingglass")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(KivoTheme.ink)
-                Text("Capture full meetings privately")
-                    .font(KivoTheme.text(16, weight: .semibold))
-                    .foregroundStyle(KivoTheme.ink)
-            }
+        ZStack {
+            KivoAmbientBackdrop(intensity: 0.28)
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(KivoTheme.hairline, lineWidth: 1))
 
-            Text("Upgrade to Kivo Plus ($6/mo) or Lifetime ($40) to transcribe meetings completely on your iPhone with structured summaries, decisions, and action items—with 0 bytes uploaded and automatic 30-day cleanup.")
-                .font(KivoTheme.text(14))
-                .foregroundStyle(KivoTheme.body)
-                .lineSpacing(3)
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 10) {
+                    Image(systemName: "waveform.and.magnifyingglass")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(KivoTheme.ink)
+                    Text("Private on-device meeting notes")
+                        .font(KivoTheme.text(17, weight: .bold))
+                        .foregroundStyle(KivoTheme.ink)
+                }
 
-            Button {
-                container.showPaywall = true
-            } label: {
-                Text("Unlock Meeting Notes")
-                    .font(KivoTheme.text(15, weight: .semibold))
-                    .foregroundStyle(KivoTheme.inverseInk)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 48)
-                    .background(KivoTheme.ink, in: Capsule())
+                Text("Transcribe multi-minute conversations directly on your iPhone with automatic summaries, decisions, and checkable action items—zero cloud storage, 0 bytes audio on disk, and automatic 30-day purge.")
+                    .font(KivoTheme.text(14))
+                    .foregroundStyle(KivoTheme.body)
+                    .lineSpacing(3)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    featureBullet("Continuous rolling transcription (no 60s cutoff)")
+                    featureBullet("On-device summary, key decisions & action items")
+                    featureBullet("Kivo Precision high-accuracy speech engine")
+                }
+
+                Button {
+                    container.showPaywall = true
+                } label: {
+                    Text("Unlock with Plus ($6/mo) or Lifetime ($40)")
+                        .font(KivoTheme.text(14, weight: .semibold))
+                        .foregroundStyle(KivoTheme.inverseInk)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 48)
+                        .background(KivoTheme.ink, in: Capsule())
+                }
             }
+            .padding(18)
+            .background(KivoTheme.elevated.opacity(0.94), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).strokeBorder(KivoTheme.hairline, lineWidth: 1))
+            .padding(8)
         }
-        .padding(18)
-        .kivoCard()
     }
 
     private var recordingControlCard: some View {
         VStack(spacing: 14) {
+            if container.isRecordingMeeting {
+                TextField("Meeting title (optional — auto-titled if blank)", text: Binding(
+                    get: { container.activeMeetingTitleDraft },
+                    set: { container.activeMeetingTitleDraft = $0 }
+                ))
+                .font(KivoTheme.text(15, weight: .medium))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(KivoTheme.background, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(KivoTheme.hairline, lineWidth: 1))
+            }
+
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(container.isRecordingMeeting ? "Recording in RAM only" : "Ready to capture")
-                        .font(KivoTheme.text(15, weight: .semibold))
-                        .foregroundStyle(KivoTheme.ink)
-                    Text(container.isRecordingMeeting ? "0 bytes audio written to disk" : "Live transcription + on-device summary")
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(container.isRecordingMeeting ? (container.isMeetingPaused ? KivoTheme.muted : KivoTheme.verified) : KivoTheme.hairline)
+                            .frame(width: 8, height: 8)
+                        Text(container.isRecordingMeeting ? (container.isMeetingPaused ? "Paused · Mic Closed" : "Transcribing in RAM") : "Ready to capture")
+                            .font(KivoTheme.text(15, weight: .semibold))
+                            .foregroundStyle(KivoTheme.ink)
+                    }
+                    Text(container.isRecordingMeeting ? "0 B audio on disk · Auto-chunking active" : "Live segments + structured on-device summary")
                         .font(KivoTheme.mono(11))
                         .foregroundStyle(KivoTheme.muted)
                 }
                 Spacer()
                 if container.isRecordingMeeting {
                     Text(formatElapsed(container.speech.elapsedSeconds))
-                        .font(KivoTheme.mono(15, weight: .semibold))
+                        .font(KivoTheme.mono(17, weight: .bold))
                         .foregroundStyle(KivoTheme.ink)
+                        .monospacedDigit()
                 }
             }
 
             if container.isRecordingMeeting {
                 LiveWaveformView(
                     levels: container.speech.waveformLevels,
-                    isActive: true,
+                    isActive: !container.isMeetingPaused,
                     barColor: KivoTheme.ink,
-                    maxHeight: 28
+                    maxHeight: 30
                 )
+
+                HStack(spacing: 10) {
+                    Button {
+                        Task { await container.togglePauseMeeting() }
+                    } label: {
+                        Label(container.isMeetingPaused ? "Resume" : "Pause", systemImage: container.isMeetingPaused ? "play.fill" : "pause.fill")
+                            .font(KivoTheme.text(13, weight: .semibold))
+                            .foregroundStyle(KivoTheme.ink)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .background(KivoTheme.background, in: Capsule())
+                            .overlay(Capsule().strokeBorder(KivoTheme.hairline, lineWidth: 1))
+                    }
+
+                    Button {
+                        container.addMeetingBookmarkMarker()
+                    } label: {
+                        Label("Mark Moment", systemImage: "star")
+                            .font(KivoTheme.text(13, weight: .semibold))
+                            .foregroundStyle(KivoTheme.ink)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .background(KivoTheme.background, in: Capsule())
+                            .overlay(Capsule().strokeBorder(KivoTheme.hairline, lineWidth: 1))
+                    }
+                }
             }
 
             Button {
@@ -157,7 +238,7 @@ struct MeetingsView: View {
                         Text("Summarizing On-Device…")
                     } else if container.isRecordingMeeting {
                         Image(systemName: "stop.fill")
-                        Text("Stop & Summarize")
+                        Text("Finish & Generate Summary")
                     } else {
                         Image(systemName: "record.circle")
                         Text("Start Meeting Note")
@@ -166,7 +247,7 @@ struct MeetingsView: View {
                 .font(KivoTheme.text(15, weight: .semibold))
                 .foregroundStyle(KivoTheme.inverseInk)
                 .frame(maxWidth: .infinity)
-                .frame(height: 50)
+                .frame(height: 52)
                 .background(KivoTheme.ink, in: Capsule())
             }
             .disabled(container.isFinalizingMeeting)
@@ -176,30 +257,44 @@ struct MeetingsView: View {
     }
 
     private var liveTranscriptCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("LIVE TRANSCRIPT")
-                .font(KivoTheme.mono(10, weight: .semibold))
-                .foregroundStyle(KivoTheme.muted)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("LIVE TRANSCRIPT")
+                    .font(KivoTheme.mono(10, weight: .semibold))
+                    .foregroundStyle(KivoTheme.muted)
+                Spacer()
+                Text("\(container.activeMeetingSegments.count) segment\(container.activeMeetingSegments.count == 1 ? "" : "s")")
+                    .font(KivoTheme.mono(10))
+                    .foregroundStyle(KivoTheme.muted)
+            }
 
             if container.activeMeetingSegments.isEmpty && container.speech.liveCleanedTranscript.isEmpty {
-                Text("Speak naturally — timestamped segments will appear here.")
+                Text("Speak naturally — Kivo automatically chunks and cleans segments in RAM.")
                     .font(KivoTheme.text(14))
                     .foregroundStyle(KivoTheme.muted)
             } else {
                 ForEach(container.activeMeetingSegments) { seg in
                     HStack(alignment: .top, spacing: 10) {
                         Text(seg.formattedTimestamp)
-                            .font(KivoTheme.mono(11))
+                            .font(KivoTheme.mono(11, weight: .medium))
                             .foregroundStyle(KivoTheme.muted)
+                            .frame(width: 42, alignment: .leading)
                         Text(seg.text)
                             .font(KivoTheme.text(14))
                             .foregroundStyle(KivoTheme.ink)
                     }
                 }
                 if !container.speech.liveCleanedTranscript.isEmpty {
-                    Text(container.speech.liveCleanedTranscript)
-                        .font(KivoTheme.text(14))
-                        .foregroundStyle(KivoTheme.body)
+                    HStack(alignment: .top, spacing: 10) {
+                        Text("LIVE")
+                            .font(KivoTheme.mono(9, weight: .bold))
+                            .foregroundStyle(KivoTheme.verified)
+                            .frame(width: 42, alignment: .leading)
+                            .padding(.top, 3)
+                        Text(container.speech.liveCleanedTranscript)
+                            .font(KivoTheme.text(14))
+                            .foregroundStyle(KivoTheme.body)
+                    }
                 }
             }
         }
@@ -211,9 +306,9 @@ struct MeetingsView: View {
     private var emptyStateCard: some View {
         VStack(spacing: 10) {
             Image(systemName: "doc.text")
-                .font(.system(size: 28, weight: .light))
+                .font(.system(size: 30, weight: .light))
                 .foregroundStyle(KivoTheme.muted)
-            Text("No saved meetings yet")
+            Text(searchQuery.isEmpty ? "No saved meetings yet" : "No matching meetings")
                 .font(KivoTheme.text(16, weight: .semibold))
                 .foregroundStyle(KivoTheme.ink)
             Text("Everything stays encrypted on your iPhone and automatically deletes after 30 days.")
@@ -227,7 +322,8 @@ struct MeetingsView: View {
     }
 
     private func meetingRow(_ meeting: MeetingNote) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let completedCount = meeting.actionItems.filter(\.isCompleted).count
+        return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(meeting.title)
                     .font(KivoTheme.text(16, weight: .semibold))
@@ -235,8 +331,11 @@ struct MeetingsView: View {
                     .lineLimit(1)
                 Spacer()
                 Text("\(meeting.daysRemaining())d left")
-                    .font(KivoTheme.mono(11))
+                    .font(KivoTheme.mono(10, weight: .medium))
                     .foregroundStyle(KivoTheme.muted)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(KivoTheme.background, in: Capsule())
             }
 
             if !meeting.summary.isEmpty {
@@ -248,7 +347,7 @@ struct MeetingsView: View {
 
             HStack(spacing: 12) {
                 Label(formatElapsed(meeting.durationSeconds), systemImage: "clock")
-                Label("\(meeting.actionItems.count) actions", systemImage: "checklist")
+                Label("\(completedCount)/\(meeting.actionItems.count) actions", systemImage: "checklist")
                 Spacer()
                 Text(meeting.createdAt, style: .date)
             }
@@ -257,6 +356,17 @@ struct MeetingsView: View {
         }
         .padding(16)
         .kivoCard()
+    }
+
+    private func featureBullet(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(KivoTheme.verified)
+            Text(text)
+                .font(KivoTheme.text(13, weight: .medium))
+                .foregroundStyle(KivoTheme.ink)
+        }
     }
 
     private func formatElapsed(_ seconds: TimeInterval) -> String {
@@ -270,6 +380,12 @@ struct MeetingDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @State var meeting: MeetingNote
     @State private var activeSection = 0
+    @State private var transcriptSearch = ""
+
+    private var filteredSegments: [MeetingSegment] {
+        guard !transcriptSearch.isEmpty else { return meeting.segments }
+        return meeting.segments.filter { $0.text.localizedCaseInsensitiveContains(transcriptSearch) }
+    }
 
     var body: some View {
         ZStack {
@@ -277,17 +393,34 @@ struct MeetingDetailView: View {
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(meeting.title)
-                            .font(KivoTheme.display(24, weight: .bold))
+                    VStack(alignment: .leading, spacing: 8) {
+                        TextField("Meeting Title", text: $meeting.title)
+                            .font(KivoTheme.display(25, weight: .bold))
                             .foregroundStyle(KivoTheme.ink)
-                        HStack(spacing: 10) {
+                            .onSubmit {
+                                container.updateMeeting(meeting)
+                            }
+                            .onChange(of: meeting.title) { _, _ in
+                                container.updateMeeting(meeting)
+                            }
+
+                        HStack(spacing: 8) {
                             Text(meeting.createdAt, style: .date)
                             Text("·")
                             Text("Auto-deletes in \(meeting.daysRemaining()) days")
                         }
                         .font(KivoTheme.mono(11))
                         .foregroundStyle(KivoTheme.muted)
+
+                        // Visual 30-day retention progress bar
+                        GeometryReader { geo in
+                            let fraction = max(0.05, min(1.0, Double(meeting.daysRemaining()) / Double(KivoConstants.retentionDays)))
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(KivoTheme.surface)
+                                Capsule().fill(KivoTheme.ink).frame(width: geo.size.width * fraction)
+                            }
+                        }
+                        .frame(height: 4)
                     }
 
                     Picker("Section", selection: $activeSection) {
@@ -309,6 +442,12 @@ struct MeetingDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    UIPasteboard.general.string = meeting.markdownExport()
+                    container.showToast("Markdown copied")
+                } label: {
+                    Image(systemName: "doc.on.doc")
+                }
                 ShareLink(item: meeting.markdownExport()) {
                     Image(systemName: "square.and.arrow.up")
                 }
@@ -323,15 +462,16 @@ struct MeetingDetailView: View {
     }
 
     private var summaryContent: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("OVERVIEW")
-                    .font(KivoTheme.mono(11, weight: .semibold))
+                    .font(KivoTheme.mono(10, weight: .semibold))
                     .foregroundStyle(KivoTheme.muted)
                 Text(meeting.summary.isEmpty ? "No summary generated." : meeting.summary)
                     .font(KivoTheme.text(15))
                     .foregroundStyle(KivoTheme.ink)
                     .lineSpacing(4)
+                    .textSelection(.enabled)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
@@ -340,7 +480,7 @@ struct MeetingDetailView: View {
             if !meeting.decisions.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("KEY DECISIONS")
-                        .font(KivoTheme.mono(11, weight: .semibold))
+                        .font(KivoTheme.mono(10, weight: .semibold))
                         .foregroundStyle(KivoTheme.muted)
                     ForEach(meeting.decisions, id: \.self) { decision in
                         HStack(alignment: .top, spacing: 8) {
@@ -359,7 +499,7 @@ struct MeetingDetailView: View {
             if !meeting.actionItems.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("ACTION ITEMS")
-                        .font(KivoTheme.mono(11, weight: .semibold))
+                        .font(KivoTheme.mono(10, weight: .semibold))
                         .foregroundStyle(KivoTheme.muted)
                     ForEach($meeting.actionItems) { $item in
                         Button {
@@ -389,7 +529,17 @@ struct MeetingDetailView: View {
 
     private var transcriptContent: some View {
         VStack(alignment: .leading, spacing: 12) {
-            ForEach(meeting.segments) { segment in
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(KivoTheme.muted)
+                TextField("Filter transcript segments…", text: $transcriptSearch)
+                    .font(KivoTheme.text(14))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(KivoTheme.surface, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+
+            ForEach(filteredSegments) { segment in
                 HStack(alignment: .top, spacing: 12) {
                     Text(segment.formattedTimestamp)
                         .font(KivoTheme.mono(11, weight: .medium))

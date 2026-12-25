@@ -45,12 +45,13 @@ final class AppContainer {
     let liveActivity: LiveActivityCoordinator
     private let cleanupEngine = TextCleanupEngine()
 
-    // UI navigation & presentation state
+    // UI navigation & sheets
     var selectedTab: KivoTab = .dictate
     var selectedMode: DictationMode = .standard
     var showPaywall: Bool = false
     var showPrivacyLedger: Bool = false
     var showLocalSyncSheet: Bool = false
+    var showKeyboardTestPad: Bool = false
     var toastMessage: String?
 
     // Persistent on-device data (30-day max retention for history & meetings)
@@ -59,20 +60,22 @@ final class AppContainer {
     var vocabulary: [VocabularyEntry] = []
     var preferences: CleanupPreferences = CleanupPreferences()
     var lastPurgeReport: RetentionPurgeReport?
+    var localVaultBytes: Int64 = 0
 
-    // Dictate canvas state
+    // Dictate studio state
     var currentRawText: String = ""
     var currentCleanedText: String = ""
+    var currentCleanupStats: CleanupResult?
     var previousCleanedText: String?
     var lastEntryID: UUID?
 
     // Active meeting recording state
     var isRecordingMeeting: Bool = false
+    var isMeetingPaused: Bool = false
     var isFinalizingMeeting: Bool = false
+    var activeMeetingTitleDraft: String = ""
     var activeMeetingStartedAt: Date?
     var activeMeetingSegments: [MeetingSegment] = []
-    private var lastCommittedMeetingRawLength: Int = 0
-    private var meetingSegmentTimer: Task<Void, Never>?
 
     private var bridgeObserverToken: UnsafeMutableRawPointer?
 
@@ -89,6 +92,7 @@ final class AppContainer {
         self.liveActivity = LiveActivityCoordinator()
 
         loadAllLocalData()
+        configureSpeechCallbacks()
         configureSyncCallbacks()
         registerFlowKeyboardObservers()
 
@@ -96,6 +100,25 @@ final class AppContainer {
             await subscriptions.loadProducts()
             speech.activeEngineTier = subscriptions.activeEngineTier
             syncBridgeState()
+        }
+    }
+
+    // MARK: - Computed Metrics
+
+    var totalWordsDictated30d: Int {
+        history.reduce(0) { acc, entry in
+            acc + entry.cleanedText.split(whereSeparator: \.isWhitespace).count
+        }
+    }
+
+    var estimatedMinutesSaved30d: Int {
+        // Avg typing ~38 WPM vs speaking ~140 WPM -> ~1 min saved per 55 words
+        max(0, totalWordsDictated30d / 55)
+    }
+
+    var recentSnippetsForKeyboard: [FlowHistorySnippet] {
+        Array(history.prefix(10)).map {
+            FlowHistorySnippet(id: $0.id, modeTitle: $0.mode.title, text: $0.cleanedText, createdAt: $0.createdAt)
         }
     }
 
@@ -107,10 +130,12 @@ final class AppContainer {
         history = preferences.saveHistory30Days ? store.loadHistory() : []
         meetings = store.loadMeetings()
         vocabulary = store.loadVocabulary()
+        localVaultBytes = store.localVaultByteSize()
         speech.activeEngineTier = subscriptions.activeEngineTier
         if preferences.localSyncEnabled && subscriptions.activePlan.canUseLocalPeerSync {
             syncService.startDiscovery()
         }
+        syncBridgeState()
     }
 
     @discardableResult
@@ -121,6 +146,8 @@ final class AppContainer {
             history = preferences.saveHistory30Days ? store.loadHistory() : []
             meetings = store.loadMeetings()
         }
+        localVaultBytes = store.localVaultByteSize()
+        syncBridgeState()
         return report
     }
 
@@ -134,6 +161,7 @@ final class AppContainer {
         if !preferences.saveHistory30Days {
             history = []
         }
+        localVaultBytes = store.localVaultByteSize()
         if preferences.localSyncEnabled && subscriptions.activePlan.canUseLocalPeerSync {
             syncService.startDiscovery()
         } else {
@@ -149,20 +177,37 @@ final class AppContainer {
             showPaywall = true
             return
         }
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
         selectedMode = mode
         syncBridgeState()
 
         if !currentRawText.isEmpty && speech.status == .idle {
             Task {
                 previousCleanedText = currentCleanedText
-                currentCleanedText = await speech.reformat(
+                let (reformatted, stats) = await speech.reformat(
                     rawText: currentRawText,
                     to: mode,
                     vocabulary: vocabulary,
                     preferences: preferences
                 )
+                currentCleanedText = reformatted
+                currentCleanupStats = stats
             }
         }
+    }
+
+    func loadEntryIntoDictateCanvas(_ entry: DictationEntry) {
+        selectedMode = entry.mode
+        currentRawText = entry.rawText
+        currentCleanedText = entry.cleanedText
+        currentCleanupStats = cleanupEngine.clean(
+            rawTranscript: entry.rawText,
+            mode: entry.mode,
+            vocabulary: vocabulary,
+            preferences: preferences
+        )
+        selectedTab = .dictate
+        showToast("Loaded into Dictate studio")
     }
 
     func toggleInAppDictation() {
@@ -180,7 +225,8 @@ final class AppContainer {
         await speech.startDictation(
             mode: selectedMode,
             vocabulary: vocabulary,
-            preferences: preferences
+            preferences: preferences,
+            continuousMeeting: false
         )
         if speech.status == .listening {
             liveActivity.updateListening(mode: selectedMode, audioLevel: 0.45)
@@ -198,12 +244,16 @@ final class AppContainer {
         previousCleanedText = currentCleanedText
         currentRawText = entry.rawText
         currentCleanedText = entry.cleanedText
+        currentCleanupStats = speech.lastCleanupStats
         lastEntryID = entry.id
 
         if preferences.saveHistory30Days {
             store.appendDictation(entry)
             history = store.loadHistory()
+            localVaultBytes = store.localVaultByteSize()
         }
+        syncBridgeState()
+
         if preferences.localSyncEnabled && subscriptions.activePlan.canUseLocalPeerSync {
             broadcastLocalSync()
         }
@@ -216,6 +266,7 @@ final class AppContainer {
     }
 
     func cancelDictation() {
+        UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         speech.cancelDictation()
         if speech.isFlowAudioSessionWarm {
             liveActivity.startStandby(mode: selectedMode)
@@ -231,8 +282,10 @@ final class AppContainer {
         if let id = lastEntryID {
             store.deleteDictation(id: id)
             history = store.loadHistory()
+            localVaultBytes = store.localVaultByteSize()
             lastEntryID = nil
         }
+        syncBridgeState()
         showToast("Undid last dictation")
     }
 
@@ -248,9 +301,10 @@ final class AppContainer {
         previousCleanedText = currentCleanedText
         currentRawText = ""
         currentCleanedText = ""
+        currentCleanupStats = nil
     }
 
-    // MARK: - Meeting Notes (Plus & Lifetime)
+    // MARK: - Meeting Notes (Plus & Lifetime, Rolling Multi-Minute RAM Capture)
 
     func startMeetingRecording() async {
         guard subscriptions.activePlan.canUseMeetingNotes else {
@@ -261,79 +315,58 @@ final class AppContainer {
 
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         isRecordingMeeting = true
+        isMeetingPaused = false
         activeMeetingStartedAt = Date()
         activeMeetingSegments = []
-        lastCommittedMeetingRawLength = 0
         speech.activeEngineTier = subscriptions.activeEngineTier
 
         await speech.startDictation(
             mode: .standard,
             vocabulary: vocabulary,
-            preferences: preferences
+            preferences: preferences,
+            continuousMeeting: true
         )
         guard speech.status == .listening else {
             isRecordingMeeting = false
             return
         }
         liveActivity.updateListening(mode: .notes, audioLevel: 0.5, isMeeting: true)
+    }
 
-        meetingSegmentTimer?.cancel()
-        meetingSegmentTimer = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 4_000_000_000)
-                await MainActor.run {
-                    self?.captureRollingMeetingSegment()
-                }
-            }
+    func togglePauseMeeting() async {
+        guard isRecordingMeeting else { return }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        if isMeetingPaused {
+            isMeetingPaused = false
+            await speech.resumeContinuousCapture()
+            liveActivity.updateListening(mode: .notes, audioLevel: 0.5, isMeeting: true)
+        } else {
+            isMeetingPaused = true
+            speech.pauseContinuousCapture()
+            liveActivity.startStandby(kind: "Meeting Paused", mode: .notes)
         }
     }
 
-    private func captureRollingMeetingSegment() {
+    func addMeetingBookmarkMarker() {
         guard isRecordingMeeting else { return }
-        let fullRaw = speech.liveRawTranscript
-        guard fullRaw.count > lastCommittedMeetingRawLength + 20 else { return }
-
-        let startIndex = fullRaw.index(fullRaw.startIndex, offsetBy: min(lastCommittedMeetingRawLength, fullRaw.count))
-        let slice = String(fullRaw[startIndex...]).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !slice.isEmpty else { return }
-
-        let cleaned = cleanupEngine.clean(
-            rawTranscript: slice,
-            mode: .standard,
-            vocabulary: vocabulary,
-            preferences: preferences
-        ).cleanedText
-
-        if !cleaned.isEmpty {
-            let elapsed = activeMeetingStartedAt.map { Date().timeIntervalSince($0) } ?? speech.elapsedSeconds
-            activeMeetingSegments.append(MeetingSegment(timestampSeconds: elapsed, text: cleaned))
-            lastCommittedMeetingRawLength = fullRaw.count
-        }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        let elapsed = speech.elapsedSeconds
+        let current = speech.liveCleanedTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
+        let label = current.isEmpty ? "Key moment marked" : "★ \(current)"
+        activeMeetingSegments.append(MeetingSegment(timestampSeconds: elapsed, text: label))
+        showToast("Moment bookmarked")
     }
 
     func stopAndSummarizeMeeting() async -> MeetingNote? {
         guard isRecordingMeeting else { return nil }
-        meetingSegmentTimer?.cancel()
         isRecordingMeeting = false
+        isMeetingPaused = false
         isFinalizingMeeting = true
         defer { isFinalizingMeeting = false }
 
-        let finalRaw = speech.liveRawTranscript
-        let duration = activeMeetingStartedAt.map { Date().timeIntervalSince($0) } ?? speech.elapsedSeconds
-        _ = await speech.stopAndFinalize()
-
-        if finalRaw.count > lastCommittedMeetingRawLength {
-            let startIndex = finalRaw.index(finalRaw.startIndex, offsetBy: min(lastCommittedMeetingRawLength, finalRaw.count))
-            let tail = String(finalRaw[startIndex...]).trimmingCharacters(in: .whitespacesAndNewlines)
-            let cleanedTail = cleanupEngine.clean(
-                rawTranscript: tail,
-                mode: .standard,
-                vocabulary: vocabulary,
-                preferences: preferences
-            ).cleanedText
-            if !cleanedTail.isEmpty {
-                activeMeetingSegments.append(MeetingSegment(timestampSeconds: duration, text: cleanedTail))
-            }
+        let duration = speech.elapsedSeconds
+        if let tailEntry = await speech.stopAndFinalize(), !tailEntry.cleanedText.isEmpty {
+            activeMeetingSegments.append(MeetingSegment(timestampSeconds: duration, text: tailEntry.cleanedText))
         }
 
         if speech.isFlowAudioSessionWarm {
@@ -352,8 +385,9 @@ final class AppContainer {
             useOnDeviceIntelligence: preferences.useOnDeviceIntelligence
         )
 
+        let chosenTitle = activeMeetingTitleDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         let note = MeetingNote(
-            title: breakdown.title,
+            title: chosenTitle.isEmpty ? breakdown.title : chosenTitle,
             createdAt: activeMeetingStartedAt ?? Date(),
             durationSeconds: duration,
             segments: activeMeetingSegments,
@@ -364,7 +398,9 @@ final class AppContainer {
 
         store.saveMeeting(note)
         meetings = store.loadMeetings()
+        localVaultBytes = store.localVaultByteSize()
         activeMeetingSegments = []
+        activeMeetingTitleDraft = ""
         activeMeetingStartedAt = nil
 
         if preferences.localSyncEnabled && subscriptions.activePlan.canUseLocalPeerSync {
@@ -378,11 +414,13 @@ final class AppContainer {
     func updateMeeting(_ note: MeetingNote) {
         store.saveMeeting(note)
         meetings = store.loadMeetings()
+        localVaultBytes = store.localVaultByteSize()
     }
 
     func deleteMeeting(id: UUID) {
         store.deleteMeeting(id: id)
         meetings = store.loadMeetings()
+        localVaultBytes = store.localVaultByteSize()
     }
 
     // MARK: - History & Vocabulary
@@ -390,6 +428,8 @@ final class AppContainer {
     func deleteHistoryItem(id: UUID) {
         store.deleteDictation(id: id)
         history = store.loadHistory()
+        localVaultBytes = store.localVaultByteSize()
+        syncBridgeState()
     }
 
     func wipeAllLocalData() {
@@ -398,7 +438,10 @@ final class AppContainer {
         meetings = []
         currentRawText = ""
         currentCleanedText = ""
+        currentCleanupStats = nil
         previousCleanedText = nil
+        localVaultBytes = store.localVaultByteSize()
+        syncBridgeState()
         showToast("All on-device data permanently wiped")
     }
 
@@ -406,16 +449,34 @@ final class AppContainer {
         let cleanSpoken = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanRep = replacement.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanSpoken.isEmpty, !cleanRep.isEmpty else { return }
+        vocabulary.removeAll { $0.spokenPhrase.caseInsensitiveCompare(cleanSpoken) == .orderedSame }
         vocabulary.insert(VocabularyEntry(spokenPhrase: cleanSpoken, replacement: cleanRep), at: 0)
         store.saveVocabulary(vocabulary)
+        localVaultBytes = store.localVaultByteSize()
         if preferences.localSyncEnabled && subscriptions.activePlan.canUseLocalPeerSync {
             broadcastLocalSync()
         }
     }
 
+    func updateVocabulary(_ entry: VocabularyEntry) {
+        if let idx = vocabulary.firstIndex(where: { $0.id == entry.id }) {
+            vocabulary[idx] = entry
+            store.saveVocabulary(vocabulary)
+            localVaultBytes = store.localVaultByteSize()
+        }
+    }
+
+    func addVocabularyPresetPack(_ items: [(String, String)]) {
+        for (spoken, replacement) in items {
+            addVocabulary(spoken: spoken, replacement: replacement)
+        }
+        showToast("Added \(items.count) terms to Your Words")
+    }
+
     func deleteVocabulary(id: UUID) {
         vocabulary.removeAll { $0.id == id }
         store.saveVocabulary(vocabulary)
+        localVaultBytes = store.localVaultByteSize()
     }
 
     // MARK: - Flow Keyboard Session & Deep Links
@@ -423,6 +484,10 @@ final class AppContainer {
     func handleDeepLink(_ url: URL) {
         guard url.scheme == KivoConstants.flowURLScheme else { return }
         if url.host == KivoConstants.flowWarmupHost {
+            if !subscriptions.activePlan.canUseFlowKeyboard {
+                showPaywall = true
+                return
+            }
             warmFlowKeyboardSession()
         }
     }
@@ -430,7 +495,7 @@ final class AppContainer {
     func warmFlowKeyboardSession() {
         speech.warmFlowAudioSession()
         liveActivity.startStandby(kind: "Flow Keyboard", mode: selectedMode)
-        syncBridgeState(statusMessage: "Flow Ready · Return to your app")
+        syncBridgeState(statusMessage: "Flow Ready · Switch back to type by voice")
         showToast("Flow Keyboard session ready")
     }
 
@@ -447,6 +512,7 @@ final class AppContainer {
         state.isProcessing = speech.status == .processing
         state.activeMode = selectedMode
         state.activePlan = subscriptions.activePlan
+        state.recentSnippets = recentSnippetsForKeyboard
         if let statusMessage {
             state.statusMessage = statusMessage
         }
@@ -464,7 +530,20 @@ final class AppContainer {
         return false
     }
 
-    // MARK: - Darwin IPC Handlers for Flow Keyboard
+    // MARK: - Speech & Darwin IPC Wiring
+
+    private func configureSpeechCallbacks() {
+        speech.onLivePartialUpdate = { [weak self] partial, level in
+            guard let self else { return }
+            if self.speech.isFlowAudioSessionWarm && !self.isRecordingMeeting {
+                self.bridge.publishLivePartial(partial, audioLevel: level)
+            }
+        }
+        speech.onChunkFinalized = { [weak self] chunkText, timestamp in
+            guard let self, self.isRecordingMeeting else { return }
+            self.activeMeetingSegments.append(MeetingSegment(timestampSeconds: timestamp, text: chunkText))
+        }
+    }
 
     private func registerFlowKeyboardObservers() {
         let ptr = Unmanaged.passUnretained(self).toOpaque()
@@ -498,7 +577,7 @@ final class AppContainer {
 
     private func handleKeyboardStartRequest() async {
         guard subscriptions.activePlan.canUseFlowKeyboard else {
-            syncBridgeState(statusMessage: "Upgrade to Kivo Pro for Flow Keyboard")
+            syncBridgeState(statusMessage: "Upgrade to Kivo Pro ($3/mo) for Flow Keyboard")
             return
         }
         let requestedMode = bridge.readRequestedMode()
@@ -507,7 +586,8 @@ final class AppContainer {
         await speech.startDictation(
             mode: requestedMode,
             vocabulary: vocabulary,
-            preferences: preferences
+            preferences: preferences,
+            continuousMeeting: false
         )
         liveActivity.updateListening(mode: requestedMode, audioLevel: 0.5)
         syncBridgeState(statusMessage: "Listening (\(requestedMode.title))…")
@@ -528,10 +608,11 @@ final class AppContainer {
             if preferences.saveHistory30Days {
                 store.appendDictation(keyboardEntry)
                 history = store.loadHistory()
+                localVaultBytes = store.localVaultByteSize()
             }
-            bridge.publishCleanedText(entry.cleanedText, mode: mode)
+            bridge.publishCleanedText(entry.cleanedText, mode: mode, recentSnippets: recentSnippetsForKeyboard)
         } else {
-            bridge.publishCleanedText("", mode: mode)
+            bridge.publishCleanedText("", mode: mode, recentSnippets: recentSnippetsForKeyboard)
         }
         liveActivity.startStandby(kind: "Flow Keyboard", mode: mode)
     }
@@ -542,7 +623,6 @@ final class AppContainer {
         syncService.onReceiveEnvelope = { [weak self] envelope in
             guard let self else { return }
             let now = Date()
-            // Merge vocabulary
             var vocabMap = Dictionary(uniqueKeysWithValues: self.vocabulary.map { ($0.spokenPhrase.lowercased(), $0) })
             for item in envelope.vocabulary {
                 vocabMap[item.spokenPhrase.lowercased()] = item
@@ -550,7 +630,6 @@ final class AppContainer {
             self.vocabulary = Array(vocabMap.values).sorted { $0.createdAt > $1.createdAt }
             self.store.saveVocabulary(self.vocabulary)
 
-            // Merge non-expired dictations (< 30 days strictly preserved)
             if self.preferences.saveHistory30Days {
                 for entry in envelope.recentDictations where !entry.isExpired(asOf: now) {
                     self.store.appendDictation(entry, asOf: now)
@@ -558,11 +637,12 @@ final class AppContainer {
                 self.history = self.store.loadHistory(asOf: now)
             }
 
-            // Merge non-expired meetings (< 30 days strictly preserved)
             for meeting in envelope.recentMeetings where !meeting.isExpired(asOf: now) {
                 self.store.saveMeeting(meeting, asOf: now)
             }
             self.meetings = self.store.loadMeetings(asOf: now)
+            self.localVaultBytes = self.store.localVaultByteSize()
+            self.syncBridgeState()
             self.showToast("Synced locally with \(envelope.senderName)")
         }
     }
@@ -582,7 +662,7 @@ final class AppContainer {
             toastMessage = message
         }
         Task {
-            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            try? await Task.sleep(nanoseconds: 2_300_000_000)
             if toastMessage == message {
                 withAnimation(KivoTheme.smoothCurve) {
                     toastMessage = nil

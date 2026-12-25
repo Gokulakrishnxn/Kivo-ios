@@ -95,6 +95,13 @@ struct RootView: View {
             LocalSyncSheet()
                 .environment(container)
         }
+        .sheet(isPresented: Binding(
+            get: { container.showKeyboardTestPad },
+            set: { container.showKeyboardTestPad = $0 }
+        )) {
+            FlowKeyboardTestPadSheet()
+                .environment(container)
+        }
     }
 }
 
