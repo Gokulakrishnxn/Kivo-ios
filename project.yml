@@ -1,0 +1,142 @@
+name: Kivo
+options:
+  bundleIdPrefix: space.trykivo.ios
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "27.0"
+  groupSortPosition: top
+  createIntermediateGroups: true
+
+packages:
+  KivoCore:
+    path: Packages/KivoCore
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    DEVELOPMENT_TEAM: "3458K3JV25"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  Kivo:
+    type: application
+    platform: iOS
+    sources:
+      - path: Kivo
+        excludes:
+          - "**/*.md"
+    info:
+      path: Kivo/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Kivo
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: ""
+          UIImageName: ""
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIRequiresFullScreen: true
+        NSSupportsLiveActivities: true
+        NSMicrophoneUsageDescription: "Kivo listens only while you hold or tap to speak. Audio is processed strictly on your iPhone and never uploaded or saved."
+        NSSpeechRecognitionUsageDescription: "Kivo converts your voice into cleaned-up text completely on your iPhone with zero cloud uploads."
+        NSLocalNetworkUsageDescription: "Kivo uses your local Wi-Fi network only when you turn on Cross-Device Sync to sync directly with your own devices."
+        NSBonjourServices:
+          - _kivo-sync._tcp
+          - _kivo-sync._udp
+        UIBackgroundModes:
+          - audio
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - space.trykivo.ios.retention-purge
+        CFBundleURLTypes:
+          - CFBundleTypeRole: Editor
+            CFBundleURLName: space.trykivo.ios
+            CFBundleURLSchemes:
+              - kivo
+    entitlements:
+      path: Entitlements/Kivo.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.space.trykivo.ios
+        com.apple.developer.default-data-protection: NSFileProtectionComplete
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: space.trykivo.ios
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    dependencies:
+      - package: KivoCore
+      - target: KivoKeyboard
+        embed: true
+      - target: KivoLiveActivity
+        embed: true
+    scheme:
+      storeKitConfiguration: Config/KivoStoreKit.storekit
+
+  KivoKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: KivoKeyboard
+    info:
+      path: KivoKeyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Kivo Flow
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionAttributes:
+            IsASCIICapable: true
+            PrefersRightToLeft: false
+            PrimaryLanguage: en-US
+            RequestsOpenAccess: true
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+    entitlements:
+      path: Entitlements/KivoKeyboard.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.space.trykivo.ios
+        com.apple.developer.default-data-protection: NSFileProtectionComplete
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: space.trykivo.ios.keyboard
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+    dependencies:
+      - package: KivoCore
+
+  KivoLiveActivity:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: KivoLiveActivity
+    info:
+      path: KivoLiveActivity/Info.plist
+      properties:
+        CFBundleDisplayName: Kivo Live
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Entitlements/KivoLiveActivity.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.space.trykivo.ios
+        com.apple.developer.default-data-protection: NSFileProtectionComplete
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: space.trykivo.ios.liveactivity
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+    dependencies:
+      - package: KivoCore

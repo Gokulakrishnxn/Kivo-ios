@@ -1,0 +1,62 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Xcode build artifacts & DerivedData
+build/
+DerivedData/
+ModuleCache.noindex/
+Index.noindex/
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.xcarchive
+*.xcresult
+*.hmap
+*.moved-aside
+*.xccheckout
+*.xcscmblueprint
+*.timeline.xctimeline
+*.profraw
+*.gcda
+*.gcno
+
+# Xcode user-specific state (keep project.pbxproj and xcshareddata/ tracked)
+xcuserdata/
+*.xcuserstate
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+
+# Swift Package Manager
+.build/
+.swiftpm/
+*.swiftmodule
+*.swiftdoc
+*.swiftsourceinfo
+
+# Editor & temporary files
+*.swp
+*.swo
+*~
+*.orig
+*.tmp
+.vscode/
+.idea/
+
+# Signing & local secrets
+*.mobileprovision
+*.p12
+*.cer
+*.pem
+.env
+.env.*

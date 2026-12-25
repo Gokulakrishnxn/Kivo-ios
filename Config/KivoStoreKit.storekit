@@ -1,0 +1,100 @@
+{
+  "identifier" : "A1B2C3D4-E5F6-4789-A012-3456789ABCDE",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "40.00",
+      "familyShareable" : false,
+      "internalID" : "KIVO_LIFETIME_001",
+      "localizations" : [
+        {
+          "description" : "Unlock Flow Keyboard, all 6 modes, Meeting Notes, Cross-Device Sync, and Kivo Precision on-device speech forever.",
+          "displayName" : "Kivo Lifetime",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "space.trykivo.ios.lifetime",
+      "referenceName" : "Kivo Lifetime",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "KIVO_PLANS_GROUP",
+      "localizations" : [
+        {
+          "description" : "On-device voice dictation plans for Kivo.",
+          "displayName" : "Kivo Plans",
+          "locale" : "en_US"
+        }
+      ],
+      "name" : "Kivo Plans",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "3.00",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "KIVO_PRO_MONTHLY",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "System-wide Flow Keyboard, all 6 formatting modes, custom vocabulary, and Kivo Compact on-device speech.",
+              "displayName" : "Kivo Pro",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "space.trykivo.ios.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Kivo Pro Monthly",
+          "subscriptionGroupID" : "KIVO_PLANS_GROUP",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "6.00",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "KIVO_PLUS_MONTHLY",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Everything in Pro plus on-device Meeting Notes, Local Cross-Device Sync, and Kivo Precision on-device speech.",
+              "displayName" : "Kivo Plus",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "space.trykivo.ios.plus.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Kivo Plus Monthly",
+          "subscriptionGroupID" : "KIVO_PLANS_GROUP",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}
