@@ -1,0 +1,714 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0702D0E56520AAA951DA3CFE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4D147389EA970DCEA8ECEBE5 /* Assets.xcassets */; };
+		1BCC70A556F2909A761AF2CE /* HistoryAndWordsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F578F8879BC9703C191A185C /* HistoryAndWordsView.swift */; };
+		24B198EECAC7696BEC6DB9B6 /* KivoCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7AD51F9689C83666412D0EA0 /* KivoCore */; };
+		299145141AB902E87995242D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DF20B38EB0AB3787974D07C /* SettingsView.swift */; };
+		5FB2F88E9FB080B33F9D6C04 /* KivoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4585B36F22E50DDADE86FEC2 /* KivoApp.swift */; };
+		66C64856681313C1ECDA3083 /* KivoLiveActivityWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36656B4D8E588544FEEC8AA4 /* KivoLiveActivityWidget.swift */; };
+		780CF1D1BEB966C7368844D7 /* MeetingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAEF35696E8DF16F343A50F4 /* MeetingsView.swift */; };
+		8F1E8EC4C570C180A66C6167 /* OnboardingFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDDB17EEDC7C7C3DC8FC3CE6 /* OnboardingFlowView.swift */; };
+		917392889E3453B39591FD4B /* LiveActivityCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 252F0001F1980734564F6228 /* LiveActivityCoordinator.swift */; };
+		CF47261036F34B61BE03117C /* KivoKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6BA59C975C83DA429313CFB2 /* KivoKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D68DF8616AAE49AB9F446932 /* KivoCore in Frameworks */ = {isa = PBXBuildFile; productRef = 84D09B3AB2D52EB2CEAFD728 /* KivoCore */; };
+		D729993F6892ACA6F5CD0990 /* KivoLiveActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6CF941D380E45C76DDB159FD /* KivoLiveActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D779FC6FB0A59D9C25262FAC /* AppContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 606841E75DF5B2EDA89F663B /* AppContainer.swift */; };
+		DFD0BDCB4C815F06CDD5C201 /* FlowKeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96AB4A8DC6FEE971A45F4F7F /* FlowKeyboardView.swift */; };
+		DFD9D03A7665842BA89EE176 /* KivoCore in Frameworks */ = {isa = PBXBuildFile; productRef = 328B81B775F1574855029656 /* KivoCore */; };
+		EB847437E73CCBB0E8899D54 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2D346D247D5C3B1AD91476E /* KeyboardViewController.swift */; };
+		F439FE7B54A47F1361D9C5E5 /* DictateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05C532C0406949EF4055C4C9 /* DictateView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		3535A16041A63C444D768208 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C568836088230FA2980EA59D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 71EDE482BB9596637B6C62B1;
+			remoteInfo = KivoLiveActivity;
+		};
+		B29C86F56D016CEEF37098D2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C568836088230FA2980EA59D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 3FF0B0FF6B80380187B07264;
+			remoteInfo = KivoKeyboard;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		D6A03711E839BA35AF4C79AE /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				CF47261036F34B61BE03117C /* KivoKeyboard.appex in Embed Foundation Extensions */,
+				D729993F6892ACA6F5CD0990 /* KivoLiveActivity.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		05C532C0406949EF4055C4C9 /* DictateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictateView.swift; sourceTree = "<group>"; };
+		252F0001F1980734564F6228 /* LiveActivityCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityCoordinator.swift; sourceTree = "<group>"; };
+		3253D85299A97C7D88E099B3 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		36656B4D8E588544FEEC8AA4 /* KivoLiveActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KivoLiveActivityWidget.swift; sourceTree = "<group>"; };
+		4585B36F22E50DDADE86FEC2 /* KivoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KivoApp.swift; sourceTree = "<group>"; };
+		47CA78F275126D61656931FF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		4D147389EA970DCEA8ECEBE5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		583FB4CF576ACCF4F415AF38 /* Kivo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Kivo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		606841E75DF5B2EDA89F663B /* AppContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppContainer.swift; sourceTree = "<group>"; };
+		6BA59C975C83DA429313CFB2 /* KivoKeyboard.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KivoKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		6CF941D380E45C76DDB159FD /* KivoLiveActivity.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = KivoLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		6DF20B38EB0AB3787974D07C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		727F98FC895C336EBAA950A5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		96AB4A8DC6FEE971A45F4F7F /* FlowKeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowKeyboardView.swift; sourceTree = "<group>"; };
+		CAEF35696E8DF16F343A50F4 /* MeetingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingsView.swift; sourceTree = "<group>"; };
+		E2D346D247D5C3B1AD91476E /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
+		E9FAA14E46052BBC38F33AD9 /* KivoCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = KivoCore; path = Packages/KivoCore; sourceTree = SOURCE_ROOT; };
+		F578F8879BC9703C191A185C /* HistoryAndWordsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryAndWordsView.swift; sourceTree = "<group>"; };
+		FDDB17EEDC7C7C3DC8FC3CE6 /* OnboardingFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlowView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		07BBDEABB2E92A8C5F94CE03 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D68DF8616AAE49AB9F446932 /* KivoCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5B0FE2EFE00B9838C677449B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				24B198EECAC7696BEC6DB9B6 /* KivoCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		95CE3E063B99C93594CD091B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DFD9D03A7665842BA89EE176 /* KivoCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		3D808CC083B1D6A2E61ADCEF /* Dictate */ = {
+			isa = PBXGroup;
+			children = (
+				05C532C0406949EF4055C4C9 /* DictateView.swift */,
+			);
+			path = Dictate;
+			sourceTree = "<group>";
+		};
+		446F87883C12273BB28B10B5 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				583FB4CF576ACCF4F415AF38 /* Kivo.app */,
+				6BA59C975C83DA429313CFB2 /* KivoKeyboard.appex */,
+				6CF941D380E45C76DDB159FD /* KivoLiveActivity.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		548387D0C795322884BEF5E7 /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				FDDB17EEDC7C7C3DC8FC3CE6 /* OnboardingFlowView.swift */,
+			);
+			path = Onboarding;
+			sourceTree = "<group>";
+		};
+		7898677AA3C9B734CC9FD75D /* Meetings */ = {
+			isa = PBXGroup;
+			children = (
+				CAEF35696E8DF16F343A50F4 /* MeetingsView.swift */,
+			);
+			path = Meetings;
+			sourceTree = "<group>";
+		};
+		81934D2ABB937A52433E789F /* App */ = {
+			isa = PBXGroup;
+			children = (
+				606841E75DF5B2EDA89F663B /* AppContainer.swift */,
+				4585B36F22E50DDADE86FEC2 /* KivoApp.swift */,
+				252F0001F1980734564F6228 /* LiveActivityCoordinator.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		86255B8D1DDD076CCBFF2DC5 /* History */ = {
+			isa = PBXGroup;
+			children = (
+				F578F8879BC9703C191A185C /* HistoryAndWordsView.swift */,
+			);
+			path = History;
+			sourceTree = "<group>";
+		};
+		87F83A949C73D4721E1A0464 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				4D147389EA970DCEA8ECEBE5 /* Assets.xcassets */,
+				3253D85299A97C7D88E099B3 /* Info.plist */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		88D514DE7CB78218C020E226 /* KivoLiveActivity */ = {
+			isa = PBXGroup;
+			children = (
+				727F98FC895C336EBAA950A5 /* Info.plist */,
+				36656B4D8E588544FEEC8AA4 /* KivoLiveActivityWidget.swift */,
+			);
+			path = KivoLiveActivity;
+			sourceTree = "<group>";
+		};
+		A3CF63068F77AFF05FFF815B /* Kivo */ = {
+			isa = PBXGroup;
+			children = (
+				81934D2ABB937A52433E789F /* App */,
+				C696611C7EF9E01130E74391 /* Features */,
+				87F83A949C73D4721E1A0464 /* Resources */,
+			);
+			path = Kivo;
+			sourceTree = "<group>";
+		};
+		C4BF3568E81ED7A78CD9AD91 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				E9FAA14E46052BBC38F33AD9 /* KivoCore */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		C696611C7EF9E01130E74391 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				3D808CC083B1D6A2E61ADCEF /* Dictate */,
+				86255B8D1DDD076CCBFF2DC5 /* History */,
+				7898677AA3C9B734CC9FD75D /* Meetings */,
+				548387D0C795322884BEF5E7 /* Onboarding */,
+				D61AE948495CF68694DD63C8 /* Settings */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		D61AE948495CF68694DD63C8 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				6DF20B38EB0AB3787974D07C /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		E28F0E8447AF82A17DBDD068 = {
+			isa = PBXGroup;
+			children = (
+				A3CF63068F77AFF05FFF815B /* Kivo */,
+				E5CBE7238E20448A48A7DFE1 /* KivoKeyboard */,
+				88D514DE7CB78218C020E226 /* KivoLiveActivity */,
+				C4BF3568E81ED7A78CD9AD91 /* Packages */,
+				446F87883C12273BB28B10B5 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		E5CBE7238E20448A48A7DFE1 /* KivoKeyboard */ = {
+			isa = PBXGroup;
+			children = (
+				96AB4A8DC6FEE971A45F4F7F /* FlowKeyboardView.swift */,
+				47CA78F275126D61656931FF /* Info.plist */,
+				E2D346D247D5C3B1AD91476E /* KeyboardViewController.swift */,
+			);
+			path = KivoKeyboard;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		3FF0B0FF6B80380187B07264 /* KivoKeyboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A89F9C59F586706E0221A59E /* Build configuration list for PBXNativeTarget "KivoKeyboard" */;
+			buildPhases = (
+				1A2F9CB2C8F33BB878A67661 /* Sources */,
+				07BBDEABB2E92A8C5F94CE03 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KivoKeyboard;
+			packageProductDependencies = (
+				84D09B3AB2D52EB2CEAFD728 /* KivoCore */,
+			);
+			productName = KivoKeyboard;
+			productReference = 6BA59C975C83DA429313CFB2 /* KivoKeyboard.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		71EDE482BB9596637B6C62B1 /* KivoLiveActivity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F32DECF30CBB4A5A467329A0 /* Build configuration list for PBXNativeTarget "KivoLiveActivity" */;
+			buildPhases = (
+				A6F6668CD192813AF66270B8 /* Sources */,
+				5B0FE2EFE00B9838C677449B /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = KivoLiveActivity;
+			packageProductDependencies = (
+				7AD51F9689C83666412D0EA0 /* KivoCore */,
+			);
+			productName = KivoLiveActivity;
+			productReference = 6CF941D380E45C76DDB159FD /* KivoLiveActivity.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		BF1358484379F1F1B64045F8 /* Kivo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9842E13375E33D3F5F257306 /* Build configuration list for PBXNativeTarget "Kivo" */;
+			buildPhases = (
+				4C97CBC70F91EDBC150531F5 /* Sources */,
+				8CA6CF2269676ED216692737 /* Resources */,
+				95CE3E063B99C93594CD091B /* Frameworks */,
+				D6A03711E839BA35AF4C79AE /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				27B48EC205870C4E48CC74B0 /* PBXTargetDependency */,
+				6D239743595180CEB94F66B0 /* PBXTargetDependency */,
+			);
+			name = Kivo;
+			packageProductDependencies = (
+				328B81B775F1574855029656 /* KivoCore */,
+			);
+			productName = Kivo;
+			productReference = 583FB4CF576ACCF4F415AF38 /* Kivo.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		C568836088230FA2980EA59D /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					3FF0B0FF6B80380187B07264 = {
+						DevelopmentTeam = 3458K3JV25;
+						ProvisioningStyle = Automatic;
+					};
+					71EDE482BB9596637B6C62B1 = {
+						DevelopmentTeam = 3458K3JV25;
+						ProvisioningStyle = Automatic;
+					};
+					BF1358484379F1F1B64045F8 = {
+						DevelopmentTeam = 3458K3JV25;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 0E6B7C690D1E34B744AA7168 /* Build configuration list for PBXProject "Kivo" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = E28F0E8447AF82A17DBDD068;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				F548C644C2951CAEC8783880 /* XCLocalSwiftPackageReference "Packages/KivoCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 446F87883C12273BB28B10B5 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				BF1358484379F1F1B64045F8 /* Kivo */,
+				3FF0B0FF6B80380187B07264 /* KivoKeyboard */,
+				71EDE482BB9596637B6C62B1 /* KivoLiveActivity */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8CA6CF2269676ED216692737 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0702D0E56520AAA951DA3CFE /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1A2F9CB2C8F33BB878A67661 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DFD0BDCB4C815F06CDD5C201 /* FlowKeyboardView.swift in Sources */,
+				EB847437E73CCBB0E8899D54 /* KeyboardViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C97CBC70F91EDBC150531F5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D779FC6FB0A59D9C25262FAC /* AppContainer.swift in Sources */,
+				F439FE7B54A47F1361D9C5E5 /* DictateView.swift in Sources */,
+				1BCC70A556F2909A761AF2CE /* HistoryAndWordsView.swift in Sources */,
+				5FB2F88E9FB080B33F9D6C04 /* KivoApp.swift in Sources */,
+				917392889E3453B39591FD4B /* LiveActivityCoordinator.swift in Sources */,
+				780CF1D1BEB966C7368844D7 /* MeetingsView.swift in Sources */,
+				8F1E8EC4C570C180A66C6167 /* OnboardingFlowView.swift in Sources */,
+				299145141AB902E87995242D /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A6F6668CD192813AF66270B8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				66C64856681313C1ECDA3083 /* KivoLiveActivityWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		27B48EC205870C4E48CC74B0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 3FF0B0FF6B80380187B07264 /* KivoKeyboard */;
+			targetProxy = B29C86F56D016CEEF37098D2 /* PBXContainerItemProxy */;
+		};
+		6D239743595180CEB94F66B0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 71EDE482BB9596637B6C62B1 /* KivoLiveActivity */;
+			targetProxy = 3535A16041A63C444D768208 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		030E07E267C04D29757841C4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Entitlements/Kivo.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Kivo/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = space.trykivo.ios;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		3BF36EF69543997A54081CAE /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Entitlements/KivoLiveActivity.entitlements;
+				INFOPLIST_FILE = KivoLiveActivity/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = space.trykivo.ios.liveactivity;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		855F6CDB2897281EC9F35932 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Entitlements/KivoKeyboard.entitlements;
+				INFOPLIST_FILE = KivoKeyboard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = space.trykivo.ios.keyboard;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		89161E974B251DD10ADA9F2A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 3458K3JV25;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		8A1A16066099FF12632C3AD6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 3458K3JV25;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AC342D17002B5061BB719E81 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Entitlements/Kivo.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Kivo/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = space.trykivo.ios;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		D89C8B108FBBBBC8F51566B7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Entitlements/KivoLiveActivity.entitlements;
+				INFOPLIST_FILE = KivoLiveActivity/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = space.trykivo.ios.liveactivity;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		E18485F2D5A75A68F5522E63 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Entitlements/KivoKeyboard.entitlements;
+				INFOPLIST_FILE = KivoKeyboard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = space.trykivo.ios.keyboard;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0E6B7C690D1E34B744AA7168 /* Build configuration list for PBXProject "Kivo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8A1A16066099FF12632C3AD6 /* Debug */,
+				89161E974B251DD10ADA9F2A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9842E13375E33D3F5F257306 /* Build configuration list for PBXNativeTarget "Kivo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				030E07E267C04D29757841C4 /* Debug */,
+				AC342D17002B5061BB719E81 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A89F9C59F586706E0221A59E /* Build configuration list for PBXNativeTarget "KivoKeyboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				855F6CDB2897281EC9F35932 /* Debug */,
+				E18485F2D5A75A68F5522E63 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F32DECF30CBB4A5A467329A0 /* Build configuration list for PBXNativeTarget "KivoLiveActivity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3BF36EF69543997A54081CAE /* Debug */,
+				D89C8B108FBBBBC8F51566B7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		F548C644C2951CAEC8783880 /* XCLocalSwiftPackageReference "Packages/KivoCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/KivoCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		328B81B775F1574855029656 /* KivoCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KivoCore;
+		};
+		7AD51F9689C83666412D0EA0 /* KivoCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KivoCore;
+		};
+		84D09B3AB2D52EB2CEAFD728 /* KivoCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KivoCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = C568836088230FA2980EA59D /* Project object */;
+}
