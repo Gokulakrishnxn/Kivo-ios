@@ -1,0 +1,172 @@
+import Foundation
+import Observation
+import StoreKit
+
+public enum KivoProductID: String, CaseIterable, Sendable {
+    case proMonthly = "space.trykivo.ios.pro.monthly"
+    case plusMonthly = "space.trykivo.ios.plus.monthly"
+    case lifetime = "space.trykivo.ios.lifetime"
+
+    public var planTier: KivoPlanTier {
+        switch self {
+        case .proMonthly: return .pro
+        case .plusMonthly: return .plus
+        case .lifetime: return .lifetime
+        }
+    }
+}
+
+/// StoreKit 2 subscription & lifetime unlock manager.
+/// Supports Pro ($3/mo), Plus ($6/mo), and Lifetime ($40 one-time) with zero backend account required.
+@MainActor
+@Observable
+public final class SubscriptionManager {
+    public private(set) var activePlan: KivoPlanTier = .free
+    public private(set) var products: [KivoProductID: Product] = [:]
+    public private(set) var isLoadingProducts: Bool = false
+    public private(set) var isPurchasing: Bool = false
+    public private(set) var statusBanner: String?
+
+    private let bridge: FlowSessionBridge
+    private var updatesTask: Task<Void, Never>?
+
+    public init(bridge: FlowSessionBridge = FlowSessionBridge()) {
+        self.bridge = bridge
+        let cached = bridge.readState().activePlan
+        self.activePlan = cached
+        startTransactionObserver()
+    }
+
+    public var activeEngineTier: KivoEngineTier {
+        activePlan.engineTier
+    }
+
+    public func loadProducts() async {
+        isLoadingProducts = true
+        defer { isLoadingProducts = false }
+        do {
+            let ids = KivoProductID.allCases.map(\.rawValue)
+            let fetched = try await Product.products(for: ids)
+            var mapped: [KivoProductID: Product] = [:]
+            for product in fetched {
+                if let key = KivoProductID(rawValue: product.id) {
+                    mapped[key] = product
+                }
+            }
+            products = mapped
+            await refreshEntitlements()
+        } catch {
+            statusBanner = "StoreKit catalog unavailable offline — showing standard plan pricing."
+        }
+    }
+
+    public func displayPrice(for productID: KivoProductID) -> String {
+        if let product = products[productID] {
+            return product.displayPrice
+        }
+        return productID.planTier.priceHeadline
+    }
+
+    public func purchase(_ productID: KivoProductID) async -> Bool {
+        isPurchasing = true
+        statusBanner = nil
+        defer { isPurchasing = false }
+
+        guard let product = products[productID] else {
+            await loadProducts()
+            guard let retried = products[productID] else {
+                statusBanner = "Connect to App Store or enable KivoStoreKit.storekit in Xcode to complete purchase."
+                return false
+            }
+            return await executePurchase(retried)
+        }
+        return await executePurchase(product)
+    }
+
+    private func executePurchase(_ product: Product) async -> Bool {
+        do {
+            let result = try await product.purchase()
+            switch result {
+            case .success(let verification):
+                let transaction = try verify(verification)
+                await transaction.finish()
+                await refreshEntitlements()
+                statusBanner = "\(activePlan.displayName) is now active on this iPhone."
+                return true
+            case .userCancelled:
+                return false
+            case .pending:
+                statusBanner = "Purchase is pending approval."
+                return false
+            @unknown default:
+                return false
+            }
+        } catch {
+            statusBanner = "Purchase failed: \(error.localizedDescription)"
+            return false
+        }
+    }
+
+    public func restorePurchases() async {
+        isPurchasing = true
+        defer { isPurchasing = false }
+        do {
+            try await AppStore.sync()
+            await refreshEntitlements()
+            statusBanner = activePlan == .free
+                ? "No previous purchases found on this Apple Account."
+                : "Restored \(activePlan.displayName) plan."
+        } catch {
+            statusBanner = "Restore failed: \(error.localizedDescription)"
+        }
+    }
+
+    public func refreshEntitlements() async {
+        var highest: KivoPlanTier = .free
+        for await result in Transaction.currentEntitlements {
+            guard case .verified(let transaction) = result,
+                  transaction.revocationDate == nil else { continue }
+            if let productID = KivoProductID(rawValue: transaction.productID) {
+                highest = Self.higherTier(highest, productID.planTier)
+            }
+        }
+        applyPlan(highest)
+    }
+
+    /// Resolves tier precedence: Lifetime > Plus > Pro > Free.
+    public nonisolated static func higherTier(_ lhs: KivoPlanTier, _ rhs: KivoPlanTier) -> KivoPlanTier {
+        let rank: (KivoPlanTier) -> Int = { tier in
+            switch tier {
+            case .free: return 0
+            case .pro: return 1
+            case .plus: return 2
+            case .lifetime: return 3
+            }
+        }
+        return rank(rhs) > rank(lhs) ? rhs : lhs
+    }
+
+    private func applyPlan(_ plan: KivoPlanTier) {
+        activePlan = plan
+        var state = bridge.readState()
+        state.activePlan = plan
+        bridge.writeState(state, notify: .stateUpdated)
+    }
+
+    private func startTransactionObserver() {
+        updatesTask = Task.detached(priority: .background) { [weak self] in
+            for await update in Transaction.updates {
+                guard case .verified(let transaction) = update else { continue }
+                await transaction.finish()
+                await self?.refreshEntitlements()
+            }
+        }
+    }
+
+    private func verify<T>(_ result: VerificationResult<T>) throws -> T {
+        switch result {
+        case .verified(let safe): return safe
+        case .unverified(_, let error): throw error
+        }
+    }
+}
