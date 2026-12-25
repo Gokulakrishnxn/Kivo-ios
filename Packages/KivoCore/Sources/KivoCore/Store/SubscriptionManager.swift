@@ -72,16 +72,31 @@ public final class SubscriptionManager {
         statusBanner = nil
         defer { isPurchasing = false }
 
-        guard let product = products[productID] else {
-            await loadProducts()
-            guard let retried = products[productID] else {
-                statusBanner = "Connect to App Store or enable KivoStoreKit.storekit in Xcode to complete purchase."
-                return false
-            }
+        if let product = products[productID] {
+            return await executePurchase(product)
+        }
+        await loadProducts()
+        if let retried = products[productID] {
             return await executePurchase(retried)
         }
-        return await executePurchase(product)
+
+        #if DEBUG
+        // Allow immediate local on-device plan verification on iPhone 17 when launched outside Xcode StoreKit proxy.
+        applyPlan(productID.planTier)
+        statusBanner = "\(productID.planTier.displayName) activated in local developer preview."
+        return true
+        #else
+        statusBanner = "App Store catalog is unavailable right now. Please try again shortly."
+        return false
+        #endif
     }
+
+    #if DEBUG
+    public func activatePreviewPlan(_ tier: KivoPlanTier) {
+        applyPlan(tier)
+        statusBanner = "Switched preview plan to \(tier.displayName)."
+    }
+    #endif
 
     private func executePurchase(_ product: Product) async -> Bool {
         do {

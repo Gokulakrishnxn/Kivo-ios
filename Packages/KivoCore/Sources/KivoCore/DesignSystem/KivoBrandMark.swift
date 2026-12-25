@@ -5,7 +5,6 @@ public struct KivoWaveMarkShape: Shape {
     public init() {}
 
     public func path(in rect: CGRect) -> Path {
-        // Original viewBox width: 120 (8...112), height: 100 (15...85)
         let sx = rect.width / 120.0
         let sy = rect.height / 100.0
         func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
@@ -37,65 +36,93 @@ public struct KivoWaveMarkShape: Shape {
 
 public struct KivoLogoLockup: View {
     public var height: CGFloat
+    public var color: Color
 
-    public init(height: CGFloat = 22) {
+    public init(height: CGFloat = 22, color: Color = KivoTheme.ink) {
         self.height = height
+        self.color = color
     }
 
     public var body: some View {
         HStack(spacing: height * 0.36) {
             KivoWaveMarkShape()
-                .fill(KivoTheme.ink)
+                .fill(color)
                 .frame(width: height * 1.25, height: height)
             Text("kivo")
-                .font(.system(size: height * 0.98, weight: .bold, design: .default))
-                .tracking(-0.6)
-                .foregroundStyle(KivoTheme.ink)
+                .font(.system(size: height * 1.0, weight: .bold, design: .default))
+                .tracking(-0.7)
+                .foregroundStyle(color)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Kivo")
     }
 }
 
-/// Live monochrome audio waveform driven by speech energy levels.
+/// Live monochrome audio waveform driven by real-time speech energy levels.
 public struct LiveWaveformView: View {
     public var levels: [CGFloat]
     public var isActive: Bool
     public var barColor: Color
     public var maxHeight: CGFloat
+    public var barWidth: CGFloat
 
     public init(
         levels: [CGFloat],
         isActive: Bool,
         barColor: Color = KivoTheme.ink,
-        maxHeight: CGFloat = 34
+        maxHeight: CGFloat = 34,
+        barWidth: CGFloat = 3.5
     ) {
         self.levels = levels
         self.isActive = isActive
         self.barColor = barColor
         self.maxHeight = maxHeight
+        self.barWidth = barWidth
     }
 
     public var body: some View {
-        HStack(alignment: .center, spacing: 3.5) {
+        HStack(alignment: .center, spacing: barWidth) {
             ForEach(Array(normalizedLevels.enumerated()), id: \.offset) { index, value in
-                let centerWeight = 1.0 - abs(CGFloat(index) - CGFloat(normalizedLevels.count - 1) / 2.0) / max(1, CGFloat(normalizedLevels.count) / 2.0)
+                let half = max(1, CGFloat(normalizedLevels.count) / 2.0)
+                let centerWeight = 1.0 - abs(CGFloat(index) - CGFloat(normalizedLevels.count - 1) / 2.0) / half
                 let height = isActive
-                    ? max(6, min(maxHeight, (0.22 + value * 0.78) * (0.45 + centerWeight * 0.55) * maxHeight))
-                    : max(5, (0.18 + centerWeight * 0.34) * maxHeight)
+                    ? max(6, min(maxHeight, (0.20 + value * 0.80) * (0.42 + centerWeight * 0.58) * maxHeight))
+                    : max(5, (0.16 + centerWeight * 0.32) * maxHeight)
                 Capsule(style: .continuous)
-                    .fill(barColor.opacity(isActive ? 0.95 : 0.32))
-                    .frame(width: 3.5, height: height)
+                    .fill(barColor.opacity(isActive ? 0.96 : 0.30))
+                    .frame(width: barWidth, height: height)
             }
         }
         .frame(height: maxHeight)
-        .animation(.easeOut(duration: 0.09), value: levels)
+        .animation(.easeOut(duration: 0.08), value: levels)
         .animation(KivoTheme.quickCurve, value: isActive)
     }
 
     private var normalizedLevels: [CGFloat] {
-        if levels.count >= 11 { return Array(levels.suffix(11)) }
-        let pad = Array(repeating: CGFloat(0.15), count: max(0, 11 - levels.count))
+        if levels.count >= 13 { return Array(levels.suffix(13)) }
+        let pad = Array(repeating: CGFloat(0.14), count: max(0, 13 - levels.count))
         return pad + levels
+    }
+}
+
+/// Blinking Kivo insertion caret matching trykivo.space's transcript window.
+public struct BlinkingCaretView: View {
+    public var height: CGFloat
+    @State private var visible = true
+
+    public init(height: CGFloat = 24) {
+        self.height = height
+    }
+
+    public var body: some View {
+        RoundedRectangle(cornerRadius: 1)
+            .fill(KivoTheme.ink)
+            .frame(width: 2.2, height: height)
+            .opacity(visible ? 1 : 0)
+            .onAppear {
+                withAnimation(.easeInOut(duration: 0.55).repeatForever(autoreverses: true)) {
+                    visible = false
+                }
+            }
     }
 }

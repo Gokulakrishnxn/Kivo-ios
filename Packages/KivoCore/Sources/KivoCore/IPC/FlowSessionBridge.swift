@@ -1,13 +1,29 @@
 import Foundation
 
+public struct FlowHistorySnippet: Codable, Equatable, Identifiable, Sendable {
+    public let id: UUID
+    public let modeTitle: String
+    public let text: String
+    public let createdAt: Date
+
+    public init(id: UUID = UUID(), modeTitle: String, text: String, createdAt: Date = Date()) {
+        self.id = id
+        self.modeTitle = modeTitle
+        self.text = text
+        self.createdAt = createdAt
+    }
+}
+
 public struct FlowBridgeState: Codable, Equatable, Sendable {
     public var isSessionWarm: Bool
     public var isRecording: Bool
     public var isProcessing: Bool
     public var activeMode: DictationMode
     public var activePlan: KivoPlanTier
+    public var livePartialText: String
     public var pendingInsertionID: UUID?
     public var pendingText: String
+    public var recentSnippets: [FlowHistorySnippet]
     public var statusMessage: String
     public var audioLevel: Double
     public var updatedAt: Date
@@ -18,8 +34,10 @@ public struct FlowBridgeState: Codable, Equatable, Sendable {
         isProcessing: Bool = false,
         activeMode: DictationMode = .standard,
         activePlan: KivoPlanTier = .free,
+        livePartialText: String = "",
         pendingInsertionID: UUID? = nil,
         pendingText: String = "",
+        recentSnippets: [FlowHistorySnippet] = [],
         statusMessage: String = "Ready · On-Device",
         audioLevel: Double = 0.12,
         updatedAt: Date = Date()
@@ -29,8 +47,10 @@ public struct FlowBridgeState: Codable, Equatable, Sendable {
         self.isProcessing = isProcessing
         self.activeMode = activeMode
         self.activePlan = activePlan
+        self.livePartialText = livePartialText
         self.pendingInsertionID = pendingInsertionID
         self.pendingText = pendingText
+        self.recentSnippets = recentSnippets
         self.statusMessage = statusMessage
         self.audioLevel = audioLevel
         self.updatedAt = updatedAt
@@ -49,8 +69,8 @@ public enum FlowDarwinSignal: String, Sendable {
 /// Zero network usage — operates purely over shared local device storage and Darwin notifications.
 public final class FlowSessionBridge: @unchecked Sendable {
     private let defaults: UserDefaults
-    private let stateKey = "kivo.flow.bridge.state.v1"
-    private let requestedModeKey = "kivo.flow.bridge.requestedMode.v1"
+    private let stateKey = "kivo.flow.bridge.state.v2"
+    private let requestedModeKey = "kivo.flow.bridge.requestedMode.v2"
     private let encoder = JSONEncoder()
     private let decoder = JSONDecoder()
 
@@ -102,13 +122,24 @@ public final class FlowSessionBridge: @unchecked Sendable {
         postSignal(.requestCancelDictation)
     }
 
-    public func publishCleanedText(_ text: String, mode: DictationMode) {
+    public func publishLivePartial(_ partial: String, audioLevel: Double) {
+        var state = readState()
+        state.livePartialText = partial
+        state.audioLevel = audioLevel
+        writeState(state, notify: .stateUpdated)
+    }
+
+    public func publishCleanedText(_ text: String, mode: DictationMode, recentSnippets: [FlowHistorySnippet]? = nil) {
         var state = readState()
         state.isRecording = false
         state.isProcessing = false
         state.activeMode = mode
+        state.livePartialText = ""
         state.pendingInsertionID = UUID()
         state.pendingText = text
+        if let recentSnippets {
+            state.recentSnippets = Array(recentSnippets.prefix(12))
+        }
         state.statusMessage = text.isEmpty ? "No speech detected" : "Inserted · On-Device"
         writeState(state, notify: .textReadyForInsertion)
     }

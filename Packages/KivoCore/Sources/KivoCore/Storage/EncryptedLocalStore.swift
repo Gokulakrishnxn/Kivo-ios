@@ -222,6 +222,20 @@ public final class EncryptedLocalStore: @unchecked Sendable {
         }
     }
 
+    /// Computes actual bytes currently occupied by local encrypted JSON files (excluding any audio since 0 B audio is ever written).
+    public func localVaultByteSize() -> Int64 {
+        queue.sync {
+            var total: Int64 = 0
+            for url in [historyURL, meetingsURL, vocabularyURL, preferencesURL] {
+                if let attrs = try? fileManager.attributesOfItem(atPath: url.path),
+                   let size = attrs[.size] as? NSNumber {
+                    total += size.int64Value
+                }
+            }
+            return total
+        }
+    }
+
     // MARK: - Private File I/O
 
     private func readUnsafe<T: Decodable>(from url: URL) -> T? {

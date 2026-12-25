@@ -80,5 +80,33 @@ struct SubscriptionAndIntegrityTests {
         #expect(restored.activeMode == .email)
         #expect(restored.activePlan == .plus)
         #expect(restored.pendingText == state.pendingText)
+
+        bridge.publishLivePartial("Testing live partial", audioLevel: 0.72)
+        let partialState = bridge.readState()
+        #expect(partialState.livePartialText == "Testing live partial")
+        #expect(partialState.audioLevel == 0.72)
+
+        let snippet = FlowHistorySnippet(modeTitle: "Message", text: "See you at 3")
+        bridge.publishCleanedText("See you at 3", mode: .message, recentSnippets: [snippet])
+        let afterInsert = bridge.readState()
+        #expect(afterInsert.livePartialText.isEmpty)
+        #expect(afterInsert.recentSnippets.count == 1)
+        #expect(afterInsert.recentSnippets.first?.text == "See you at 3")
+    }
+
+    @Test("EncryptedLocalStore tracks real local vault byte size accurately")
+    func vaultByteSizeAccounting() {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("kivo-bytes-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let store = EncryptedLocalStore(baseDirectory: dir)
+        store.appendDictation(DictationEntry(rawText: "um test", cleanedText: "Test.", mode: .standard))
+        let beforeWipe = store.localVaultByteSize()
+        #expect(beforeWipe > 0)
+
+        store.wipeAllData()
+        let afterWipe = store.localVaultByteSize()
+        #expect(afterWipe < beforeWipe)
     }
 }
