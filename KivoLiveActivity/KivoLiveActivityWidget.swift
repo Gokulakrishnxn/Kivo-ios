@@ -13,11 +13,15 @@ struct KivoLiveActivityBundle: WidgetBundle {
 struct KivoSessionLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: KivoSessionAttributes.self) { context in
-            // Lock Screen / Banner presentation
             HStack(spacing: 14) {
-                KivoWaveMarkShape()
-                    .fill(Color.white)
-                    .frame(width: 28, height: 22)
+                ZStack {
+                    Circle()
+                        .fill(Color.white.opacity(0.12))
+                        .frame(width: 40, height: 40)
+                    KivoWaveMarkShape()
+                        .fill(Color.white)
+                        .frame(width: 24, height: 19)
+                }
 
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
@@ -33,20 +37,23 @@ struct KivoSessionLiveActivity: Widget {
                     }
                     Text(context.state.statusText)
                         .font(.system(size: 12))
-                        .foregroundStyle(.white.opacity(0.74))
+                        .foregroundStyle(.white.opacity(0.75))
                 }
 
                 Spacer()
 
                 if context.state.isListening {
                     Text(context.state.startedAt, style: .timer)
-                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 14, weight: .semibold, design: .monospaced))
                         .foregroundStyle(.white)
                         .monospacedDigit()
                 } else {
-                    Circle()
-                        .fill(Color.green)
-                        .frame(width: 8, height: 8)
+                    HStack(spacing: 5) {
+                        Circle().fill(Color.green).frame(width: 7, height: 7)
+                        Text("0 B")
+                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(.green)
+                    }
                 }
             }
             .padding(16)
@@ -83,13 +90,14 @@ struct KivoSessionLiveActivity: Widget {
                     HStack {
                         Text(context.state.statusText)
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.8))
+                            .foregroundStyle(.white.opacity(0.84))
                         Spacer()
                         LiveWaveformView(
-                            levels: Array(repeating: CGFloat(max(0.2, context.state.audioLevel)), count: 9),
+                            levels: Array(repeating: CGFloat(max(0.2, context.state.audioLevel)), count: 11),
                             isActive: context.state.isListening,
                             barColor: .white,
-                            maxHeight: 16
+                            maxHeight: 18,
+                            barWidth: 2.6
                         )
                     }
                     .padding(.horizontal, 6)

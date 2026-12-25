@@ -3,13 +3,20 @@ import Observation
 import SwiftUI
 import UIKit
 
+enum FlowKeyboardSurface {
+    case voice
+    case letters
+    case numbers
+    case history
+}
+
 @MainActor
 @Observable
 final class FlowKeyboardModel {
     let bridge = FlowSessionBridge()
     var bridgeState: FlowBridgeState = FlowBridgeState()
     var selectedMode: DictationMode = .standard
-    var showQWERTY: Bool = false
+    var surface: FlowKeyboardSurface = .voice
     var isShifted: Bool = true
     var lastInsertedCharacterCount: Int = 0
     var hasFullAccess: Bool = false
@@ -56,7 +63,9 @@ final class FlowKeyboardModel {
     func refreshFromBridge() {
         let state = bridge.readState()
         bridgeState = state
-        selectedMode = state.activeMode
+        if !state.isRecording {
+            selectedMode = state.activeMode
+        }
     }
 
     func consumePendingInsertionIfNeeded() {
@@ -66,10 +75,15 @@ final class FlowKeyboardModel {
               insertionID != lastProcessedInsertionID else { return }
         lastProcessedInsertionID = insertionID
         if !state.pendingText.isEmpty {
-            onInsertText?(state.pendingText)
-            lastInsertedCharacterCount = state.pendingText.count
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            insertSnippet(state.pendingText)
         }
+    }
+
+    func insertSnippet(_ text: String) {
+        guard !text.isEmpty else { return }
+        onInsertText?(text)
+        lastInsertedCharacterCount = text.count
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
     func triggerSpeakAction() {
@@ -91,6 +105,7 @@ final class FlowKeyboardModel {
     }
 
     func cancelActiveRecording() {
+        UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         bridge.requestCancelDictation()
     }
 
@@ -99,6 +114,14 @@ final class FlowKeyboardModel {
         onDeleteBackward?(lastInsertedCharacterCount)
         lastInsertedCharacterCount = 0
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    func tapCharacter(_ char: String) {
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+        onInsertText?(char)
+        if isShifted && surface == .letters {
+            isShifted = false
+        }
     }
 }
 
@@ -137,7 +160,7 @@ final class KeyboardViewController: UIInputViewController {
             host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             host.view.topAnchor.constraint(equalTo: view.topAnchor),
             host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            host.view.heightAnchor.constraint(equalToConstant: 266)
+            host.view.heightAnchor.constraint(equalToConstant: 278)
         ])
         host.didMove(toParent: self)
         hostingController = host
@@ -150,10 +173,6 @@ final class KeyboardViewController: UIInputViewController {
         model.hasFullAccess = hasFullAccess
         model.refreshFromBridge()
         model.consumePendingInsertionIfNeeded()
-    }
-
-    deinit {
-        // Observers are cleaned up when controller tears down.
     }
 
     private func openKivoFlowWarmup() {
