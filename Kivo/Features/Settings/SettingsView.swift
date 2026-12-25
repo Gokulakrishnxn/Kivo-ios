@@ -1,0 +1,772 @@
+import KivoCore
+import SwiftUI
+import UIKit
+
+struct SettingsView: View {
+    @Environment(AppContainer.self) private var container
+    @State private var confirmWipe = false
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                KivoTheme.background.ignoresSafeArea()
+
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 18) {
+                        Text("Settings")
+                            .font(KivoTheme.display(28, weight: .bold))
+                            .tracking(-0.5)
+                            .foregroundStyle(KivoTheme.ink)
+
+                        planBannerCard
+                        flowKeyboardCard
+                        onDeviceEngineCard
+                        cleanupRulesCard
+                        syncAndPrivacyCard
+                    }
+                    .padding(.horizontal, KivoTheme.gutter)
+                    .padding(.vertical, 14)
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .confirmationDialog(
+                "Permanently wipe all local dictations and meetings?",
+                isPresented: $confirmWipe,
+                titleVisibility: .visible
+            ) {
+                Button("Wipe All On-Device Data", role: .destructive) {
+                    container.wipeAllLocalData()
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+        }
+    }
+
+    // MARK: - Plan Card
+
+    private var planBannerCard: some View {
+        Button {
+            container.showPaywall = true
+        } label: {
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Text("Kivo \(container.subscriptions.activePlan.displayName)")
+                            .font(KivoTheme.text(18, weight: .bold))
+                            .foregroundStyle(KivoTheme.inverseInk)
+                        Text(container.subscriptions.activeEngineTier.displayName)
+                            .font(KivoTheme.mono(10, weight: .semibold))
+                            .foregroundStyle(KivoTheme.ink)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(KivoTheme.inverseInk, in: Capsule())
+                    }
+                    Text(container.subscriptions.activePlan.summaryLine)
+                        .font(KivoTheme.text(13))
+                        .foregroundStyle(KivoTheme.inverseInk.opacity(0.78))
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(KivoTheme.inverseInk)
+            }
+            .padding(18)
+            .background(KivoTheme.ink, in: RoundedRectangle(cornerRadius: KivoTheme.cardRadius, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Flow Keyboard Card
+
+    private var flowKeyboardCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("FLOW KEYBOARD")
+
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("System-Wide Dictation")
+                        .font(KivoTheme.text(15, weight: .semibold))
+                        .foregroundStyle(KivoTheme.ink)
+                    Text(container.isFlowKeyboardInstalledInSystem ? "Kivo Flow enabled in iOS Keyboards" : "Add Kivo Flow in iPhone Settings → Keyboards")
+                        .font(KivoTheme.text(12))
+                        .foregroundStyle(container.isFlowKeyboardInstalledInSystem ? KivoTheme.verified : KivoTheme.muted)
+                }
+                Spacer()
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+                .font(KivoTheme.text(12, weight: .semibold))
+                .foregroundStyle(KivoTheme.ink)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(KivoTheme.background, in: Capsule())
+                .overlay(Capsule().strokeBorder(KivoTheme.hairline, lineWidth: 1))
+            }
+
+            Divider().overlay(KivoTheme.hairline)
+
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Flow Session Standby")
+                        .font(KivoTheme.text(14, weight: .medium))
+                        .foregroundStyle(KivoTheme.ink)
+                    Text("Keeps keyboard voice link ready while mic stays closed")
+                        .font(KivoTheme.text(12))
+                        .foregroundStyle(KivoTheme.muted)
+                }
+                Spacer()
+                Button(container.speech.isFlowAudioSessionWarm ? "End" : "Warm Up") {
+                    if container.speech.isFlowAudioSessionWarm {
+                        container.stopFlowKeyboardSession()
+                    } else if container.subscriptions.activePlan.canUseFlowKeyboard {
+                        container.warmFlowKeyboardSession()
+                    } else {
+                        container.showPaywall = true
+                    }
+                }
+                .font(KivoTheme.text(12, weight: .semibold))
+                .foregroundStyle(KivoTheme.inverseInk)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(KivoTheme.ink, in: Capsule())
+            }
+        }
+        .padding(16)
+        .kivoCard()
+    }
+
+    // MARK: - On-Device Speech Engine Card
+
+    private var onDeviceEngineCard: some View {
+        let tier = container.subscriptions.activeEngineTier
+        let state = container.modelManager.state(for: tier)
+
+        return VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("ON-DEVICE SPEECH ENGINE")
+
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(tier.displayName)
+                        .font(KivoTheme.text(16, weight: .semibold))
+                        .foregroundStyle(KivoTheme.ink)
+                    Text(tier.detailLine)
+                        .font(KivoTheme.text(12))
+                        .foregroundStyle(KivoTheme.muted)
+                }
+                Spacer()
+                Text("~\(tier.estimatedSizeMB) MB")
+                    .font(KivoTheme.mono(11))
+                    .foregroundStyle(KivoTheme.muted)
+            }
+
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: 12))
+                    .foregroundStyle(KivoTheme.verified)
+                Text("SHA-256: \(tier.pinnedSHA256.prefix(16))…")
+                    .font(KivoTheme.mono(11))
+                    .foregroundStyle(KivoTheme.body)
+            }
+
+            switch state {
+            case .notInstalled:
+                Button {
+                    Task { await container.modelManager.installOnDevicePackage(for: tier) }
+                } label: {
+                    Text("Verify & Prepare Offline Package")
+                        .font(KivoTheme.text(13, weight: .semibold))
+                        .foregroundStyle(KivoTheme.inverseInk)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 40)
+                        .background(KivoTheme.ink, in: Capsule())
+                }
+            case .preparing(let progress):
+                VStack(alignment: .leading, spacing: 6) {
+                    ProgressView(value: progress)
+                        .tint(KivoTheme.ink)
+                    Text("Verifying SHA-256 package (\(Int(progress * 100))%)…")
+                        .font(KivoTheme.mono(11))
+                        .foregroundStyle(KivoTheme.muted)
+                }
+            case .verified:
+                HStack {
+                    Label("Offline Ready · Verified", systemImage: "checkmark.circle.fill")
+                        .font(KivoTheme.text(12, weight: .semibold))
+                        .foregroundStyle(KivoTheme.verified)
+                    Spacer()
+                    Button("Remove") {
+                        container.modelManager.removePackage(for: tier)
+                    }
+                    .font(KivoTheme.text(12, weight: .medium))
+                    .foregroundStyle(KivoTheme.muted)
+                }
+            case .failed(let reason):
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(reason)
+                        .font(KivoTheme.text(12))
+                        .foregroundStyle(KivoTheme.danger)
+                    Button("Retry Verification") {
+                        Task { await container.modelManager.installOnDevicePackage(for: tier) }
+                    }
+                    .font(KivoTheme.text(12, weight: .semibold))
+                    .foregroundStyle(KivoTheme.ink)
+                }
+            }
+        }
+        .padding(16)
+        .kivoCard()
+    }
+
+    // MARK: - Cleanup Rules
+
+    private var cleanupRulesCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("CLEANUP RULES")
+
+            ruleToggle("Remove Fillers", subtitle: "Strips um, uh, umm, mm-hmm & stray punctuation", value: Binding(
+                get: { container.preferences.removeFillers },
+                set: { container.preferences.removeFillers = $0; container.persistPreferences() }
+            ))
+            Divider().overlay(KivoTheme.hairline)
+            ruleToggle("Collapse Stutters", subtitle: "Turns “the the notes” into “the notes”", value: Binding(
+                get: { container.preferences.collapseStutters },
+                set: { container.preferences.collapseStutters = $0; container.persistPreferences() }
+            ))
+            Divider().overlay(KivoTheme.hairline)
+            ruleToggle("Resolve Self-Corrections", subtitle: "Comma-delimited “sorry” & “rather” only", value: Binding(
+                get: { container.preferences.resolveSelfCorrections },
+                set: { container.preferences.resolveSelfCorrections = $0; container.persistPreferences() }
+            ))
+            Divider().overlay(KivoTheme.hairline)
+            ruleToggle("Speech Activity Filter", subtitle: "Ignores steady fan hum and typing noise", value: Binding(
+                get: { container.preferences.speechActivityFilter },
+                set: { container.preferences.speechActivityFilter = $0; container.persistPreferences() }
+            ))
+            Divider().overlay(KivoTheme.hairline)
+            ruleToggle("On-Device Intelligence", subtitle: "Uses Apple Foundation Models when available", value: Binding(
+                get: { container.preferences.useOnDeviceIntelligence },
+                set: { container.preferences.useOnDeviceIntelligence = $0; container.persistPreferences() }
+            ))
+        }
+        .padding(16)
+        .kivoCard()
+    }
+
+    // MARK: - Local Sync & 30-Day Privacy Controls
+
+    private var syncAndPrivacyCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("PRIVACY & LOCAL SYNC")
+
+            Button {
+                if container.subscriptions.activePlan.canUseLocalPeerSync {
+                    container.showLocalSyncSheet = true
+                } else {
+                    container.showPaywall = true
+                }
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Cross-Device Local Sync")
+                            .font(KivoTheme.text(15, weight: .medium))
+                            .foregroundStyle(KivoTheme.ink)
+                        Text(container.syncService.statusMessage)
+                            .font(KivoTheme.text(12))
+                            .foregroundStyle(KivoTheme.muted)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(KivoTheme.muted)
+                }
+            }
+            .buttonStyle(.plain)
+
+            Divider().overlay(KivoTheme.hairline)
+
+            ruleToggle("Save Local History (30 Days)", subtitle: "Turning off deletes all stored history immediately", value: Binding(
+                get: { container.preferences.saveHistory30Days },
+                set: { container.preferences.saveHistory30Days = $0; container.persistPreferences() }
+            ))
+
+            Divider().overlay(KivoTheme.hairline)
+
+            Button {
+                container.showPrivacyLedger = true
+            } label: {
+                HStack {
+                    Text("Privacy & Retention Ledger")
+                        .font(KivoTheme.text(15, weight: .medium))
+                        .foregroundStyle(KivoTheme.ink)
+                    Spacer()
+                    Text("0 B uploaded")
+                        .font(KivoTheme.mono(12, weight: .medium))
+                        .foregroundStyle(KivoTheme.verified)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(KivoTheme.muted)
+                }
+            }
+            .buttonStyle(.plain)
+
+            Divider().overlay(KivoTheme.hairline)
+
+            Button(role: .destructive) {
+                confirmWipe = true
+            } label: {
+                HStack {
+                    Text("Wipe All On-Device Data Now")
+                        .font(KivoTheme.text(14, weight: .semibold))
+                        .foregroundStyle(KivoTheme.danger)
+                    Spacer()
+                    Image(systemName: "trash")
+                        .foregroundStyle(KivoTheme.danger)
+                }
+            }
+        }
+        .padding(16)
+        .kivoCard()
+    }
+
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(KivoTheme.mono(11, weight: .semibold))
+            .foregroundStyle(KivoTheme.muted)
+    }
+
+    private func ruleToggle(_ title: String, subtitle: String, value: Binding<Bool>) -> some View {
+        Toggle(isOn: value) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(KivoTheme.text(15, weight: .medium))
+                    .foregroundStyle(KivoTheme.ink)
+                Text(subtitle)
+                    .font(KivoTheme.text(12))
+                    .foregroundStyle(KivoTheme.muted)
+            }
+        }
+        .tint(KivoTheme.ink)
+    }
+}
+
+// MARK: - Paywall View ($3 Pro, $6 Plus, $40 Lifetime)
+
+struct PaywallView: View {
+    @Environment(AppContainer.self) private var container
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                KivoTheme.background.ignoresSafeArea()
+
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 20) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            KivoLogoLockup(height: 22)
+                            Text("Dictation that stays\non your iPhone.")
+                                .font(KivoTheme.display(30, weight: .bold))
+                                .tracking(-0.7)
+                                .foregroundStyle(KivoTheme.ink)
+                            Text("No accounts, no cloud servers, and automatic 30-day local deletion across every plan.")
+                                .font(KivoTheme.text(14))
+                                .foregroundStyle(KivoTheme.body)
+                        }
+
+                        PlanCardsStack(onPurchased: {
+                            dismiss()
+                        })
+
+                        if let banner = container.subscriptions.statusBanner {
+                            Text(banner)
+                                .font(KivoTheme.text(13, weight: .medium))
+                                .foregroundStyle(KivoTheme.body)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .multilineTextAlignment(.center)
+                        }
+
+                        Button {
+                            Task { await container.subscriptions.restorePurchases() }
+                        } label: {
+                            Text("Restore Purchases")
+                                .font(KivoTheme.text(14, weight: .medium))
+                                .foregroundStyle(KivoTheme.muted)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                        }
+                    }
+                    .padding(.horizontal, KivoTheme.gutter)
+                    .padding(.vertical, 16)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                        .font(KivoTheme.text(15, weight: .semibold))
+                }
+            }
+        }
+    }
+}
+
+struct PlanCardsStack: View {
+    @Environment(AppContainer.self) private var container
+    var onPurchased: () -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            planCard(
+                productID: .proMonthly,
+                tier: .pro,
+                badge: nil,
+                features: [
+                    "System-wide Flow Keyboard",
+                    "All 6 modes: Standard, Message, Email, Notes, Code, Raw",
+                    "Unlimited custom words & 30-day encrypted history",
+                    "Kivo Compact on-device speech engine"
+                ]
+            )
+
+            planCard(
+                productID: .plusMonthly,
+                tier: .plus,
+                badge: "POPULAR",
+                features: [
+                    "Everything in Pro",
+                    "On-device Meeting Notes & structured summaries",
+                    "Encrypted Local Cross-Device Sync (zero cloud)",
+                    "Kivo Precision high-accuracy on-device speech engine"
+                ]
+            )
+
+            planCard(
+                productID: .lifetime,
+                tier: .lifetime,
+                badge: "BEST VALUE",
+                features: [
+                    "One-time payment — zero recurring fees",
+                    "Unlocks every Plus feature permanently",
+                    "Kivo Precision high-accuracy on-device speech engine",
+                    "All future iPhone dictation updates included"
+                ],
+                isHighlighted: true
+            )
+        }
+    }
+
+    private func planCard(
+        productID: KivoProductID,
+        tier: KivoPlanTier,
+        badge: String?,
+        features: [String],
+        isHighlighted: Bool = false
+    ) -> some View {
+        let isActive = container.subscriptions.activePlan == tier
+        let price = container.subscriptions.displayPrice(for: productID)
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 8) {
+                        Text(tier.displayName)
+                            .font(KivoTheme.display(20, weight: .bold))
+                            .foregroundStyle(isHighlighted ? KivoTheme.inverseInk : KivoTheme.ink)
+                        if let badge {
+                            Text(badge)
+                                .font(KivoTheme.mono(9, weight: .bold))
+                                .foregroundStyle(isHighlighted ? KivoTheme.ink : KivoTheme.inverseInk)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(isHighlighted ? KivoTheme.inverseInk : KivoTheme.ink, in: Capsule())
+                        }
+                    }
+                    Text(tier.billingCaption)
+                        .font(KivoTheme.text(12))
+                        .foregroundStyle(isHighlighted ? KivoTheme.inverseInk.opacity(0.7) : KivoTheme.muted)
+                }
+
+                Spacer()
+
+                Text(price)
+                    .font(KivoTheme.display(26, weight: .bold))
+                    .foregroundStyle(isHighlighted ? KivoTheme.inverseInk : KivoTheme.ink)
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(features, id: \.self) { feature in
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(isHighlighted ? KivoTheme.inverseInk : KivoTheme.verified)
+                            .padding(.top, 3)
+                        Text(feature)
+                            .font(KivoTheme.text(13))
+                            .foregroundStyle(isHighlighted ? KivoTheme.inverseInk.opacity(0.88) : KivoTheme.body)
+                    }
+                }
+            }
+
+            Button {
+                Task {
+                    let ok = await container.subscriptions.purchase(productID)
+                    if ok { onPurchased() }
+                }
+            } label: {
+                HStack {
+                    if container.subscriptions.isPurchasing {
+                        ProgressView().tint(isHighlighted ? KivoTheme.ink : KivoTheme.inverseInk)
+                    } else {
+                        Text(isActive ? "Active Plan" : "Choose \(tier.displayName)")
+                            .font(KivoTheme.text(15, weight: .semibold))
+                    }
+                }
+                .foregroundStyle(isHighlighted ? KivoTheme.ink : KivoTheme.inverseInk)
+                .frame(maxWidth: .infinity)
+                .frame(height: 46)
+                .background(isHighlighted ? KivoTheme.inverseInk : KivoTheme.ink, in: Capsule())
+            }
+            .disabled(isActive || container.subscriptions.isPurchasing)
+        }
+        .padding(18)
+        .background(
+            isHighlighted ? KivoTheme.ink : KivoTheme.surface,
+            in: RoundedRectangle(cornerRadius: KivoTheme.cardRadius, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: KivoTheme.cardRadius, style: .continuous)
+                .strokeBorder(isActive ? KivoTheme.verified : KivoTheme.hairline, lineWidth: isActive ? 2 : 1)
+        )
+    }
+}
+
+// MARK: - Privacy & Retention Ledger Sheet
+
+struct PrivacyLedgerSheet: View {
+    @Environment(AppContainer.self) private var container
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                KivoTheme.background.ignoresSafeArea()
+
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 18) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Nothing leaves.")
+                                .font(KivoTheme.display(28, weight: .bold))
+                                .foregroundStyle(KivoTheme.ink)
+                            Text("Audio is never uploaded and never saved to disk. Transcripts and meetings live exclusively on your iPhone and permanently delete after 30 days.")
+                                .font(KivoTheme.text(14))
+                                .foregroundStyle(KivoTheme.body)
+                        }
+
+                        let rows = PrivacyAuditRow.snapshot(
+                            historyCount: container.history.count,
+                            meetingCount: container.meetings.count,
+                            engineTier: container.subscriptions.activeEngineTier
+                        )
+
+                        VStack(spacing: 0) {
+                            HStack {
+                                Text("WHAT")
+                                Spacer()
+                                Text("STATUS")
+                            }
+                            .font(KivoTheme.mono(10, weight: .semibold))
+                            .foregroundStyle(KivoTheme.muted)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+
+                            Divider().overlay(KivoTheme.hairline)
+
+                            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                                HStack {
+                                    Text(row.metric)
+                                        .font(KivoTheme.text(14, weight: .medium))
+                                        .foregroundStyle(KivoTheme.ink)
+                                    Spacer()
+                                    Text(row.value)
+                                        .font(KivoTheme.mono(13, weight: .medium))
+                                        .foregroundStyle(KivoTheme.verified)
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
+
+                                if index < rows.count - 1 {
+                                    Divider().overlay(KivoTheme.hairline).padding(.horizontal, 16)
+                                }
+                            }
+                        }
+                        .kivoCard()
+
+                        Button {
+                            let report = container.performRetentionPurge()
+                            container.showToast(
+                                report.totalPurged == 0
+                                    ? "All local items are within 30 days"
+                                    : "Purged \(report.totalPurged) expired item(s)"
+                            )
+                        } label: {
+                            Text("Run 30-Day Expiry Check Now")
+                                .font(KivoTheme.text(14, weight: .semibold))
+                                .foregroundStyle(KivoTheme.ink)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 46)
+                                .background(KivoTheme.surface, in: Capsule())
+                                .overlay(Capsule().strokeBorder(KivoTheme.hairline, lineWidth: 1))
+                        }
+                    }
+                    .padding(.horizontal, KivoTheme.gutter)
+                    .padding(.vertical, 16)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                        .font(KivoTheme.text(15, weight: .semibold))
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Local Peer-to-Peer Sync Sheet
+
+struct LocalSyncSheet: View {
+    @Environment(AppContainer.self) private var container
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                KivoTheme.background.ignoresSafeArea()
+
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 18) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Local Device Sync")
+                                .font(KivoTheme.display(26, weight: .bold))
+                                .foregroundStyle(KivoTheme.ink)
+                            Text("Sync custom words, recent notes, and meetings directly over encrypted local Wi-Fi between your own devices. Zero cloud servers—synced items still auto-delete after 30 days.")
+                                .font(KivoTheme.text(14))
+                                .foregroundStyle(KivoTheme.body)
+                        }
+
+                        Toggle(isOn: Binding(
+                            get: { container.preferences.localSyncEnabled },
+                            set: { container.preferences.localSyncEnabled = $0; container.persistPreferences() }
+                        )) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Enable Local Wi-Fi Sync")
+                                    .font(KivoTheme.text(15, weight: .semibold))
+                                    .foregroundStyle(KivoTheme.ink)
+                                Text(container.syncService.statusMessage)
+                                    .font(KivoTheme.text(12))
+                                    .foregroundStyle(KivoTheme.muted)
+                            }
+                        }
+                        .tint(KivoTheme.ink)
+                        .padding(16)
+                        .kivoCard()
+
+                        if let pendingPeer = container.syncService.pendingPairingPeerName {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text("PAIRING REQUEST")
+                                    .font(KivoTheme.mono(10, weight: .semibold))
+                                    .foregroundStyle(KivoTheme.muted)
+                                Text("\(pendingPeer) wants to sync locally. Verify code \(container.syncService.pairingCode).")
+                                    .font(KivoTheme.text(14))
+                                    .foregroundStyle(KivoTheme.ink)
+                                HStack(spacing: 10) {
+                                    Button("Accept") {
+                                        container.syncService.respondToInvitation(accept: true)
+                                    }
+                                    .font(KivoTheme.text(14, weight: .semibold))
+                                    .foregroundStyle(KivoTheme.inverseInk)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 42)
+                                    .background(KivoTheme.ink, in: Capsule())
+
+                                    Button("Decline") {
+                                        container.syncService.respondToInvitation(accept: false)
+                                    }
+                                    .font(KivoTheme.text(14, weight: .medium))
+                                    .foregroundStyle(KivoTheme.ink)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 42)
+                                    .background(KivoTheme.background, in: Capsule())
+                                    .overlay(Capsule().strokeBorder(KivoTheme.hairline, lineWidth: 1))
+                                }
+                            }
+                            .padding(16)
+                            .kivoCard()
+                        }
+
+                        if container.preferences.localSyncEnabled {
+                            VStack(alignment: .leading, spacing: 10) {
+                                HStack {
+                                    Text("NEARBY KIVO DEVICES")
+                                        .font(KivoTheme.mono(10, weight: .semibold))
+                                        .foregroundStyle(KivoTheme.muted)
+                                    Spacer()
+                                    if !container.syncService.connectedPeerNames.isEmpty {
+                                        Button("Sync Now") {
+                                            container.broadcastLocalSync()
+                                        }
+                                        .font(KivoTheme.text(12, weight: .semibold))
+                                        .foregroundStyle(KivoTheme.ink)
+                                    }
+                                }
+
+                                if container.syncService.discoveredPeers.isEmpty {
+                                    Text("Searching local Wi-Fi for your nearby Kivo devices…")
+                                        .font(KivoTheme.text(13))
+                                        .foregroundStyle(KivoTheme.muted)
+                                        .padding(.vertical, 6)
+                                } else {
+                                    ForEach(container.syncService.discoveredPeers) { peer in
+                                        HStack {
+                                            Label(peer.displayName, systemImage: "iphone")
+                                                .font(KivoTheme.text(15, weight: .medium))
+                                                .foregroundStyle(KivoTheme.ink)
+                                            Spacer()
+                                            if peer.isConnected {
+                                                Text("Connected")
+                                                    .font(KivoTheme.mono(11, weight: .semibold))
+                                                    .foregroundStyle(KivoTheme.verified)
+                                            } else {
+                                                Button("Pair") {
+                                                    container.syncService.invitePeer(id: peer.id)
+                                                }
+                                                .font(KivoTheme.text(12, weight: .semibold))
+                                                .foregroundStyle(KivoTheme.inverseInk)
+                                                .padding(.horizontal, 12)
+                                                .padding(.vertical, 6)
+                                                .background(KivoTheme.ink, in: Capsule())
+                                            }
+                                        }
+                                        .padding(.vertical, 4)
+                                    }
+                                }
+                            }
+                            .padding(16)
+                            .kivoCard()
+                        }
+                    }
+                    .padding(.horizontal, KivoTheme.gutter)
+                    .padding(.vertical, 16)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                        .font(KivoTheme.text(15, weight: .semibold))
+                }
+            }
+        }
+    }
+}
