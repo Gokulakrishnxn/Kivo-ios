@@ -29,11 +29,22 @@ public final class SubscriptionManager {
 
     private let bridge: FlowSessionBridge
     private var updatesTask: Task<Void, Never>?
+    #if DEBUG
+    private var hasExplicitPreviewOverride: Bool = false
+    #endif
 
     public init(bridge: FlowSessionBridge = FlowSessionBridge()) {
         self.bridge = bridge
         let cached = bridge.readState().activePlan
+        #if DEBUG
+        // Skip payment in local test builds by unlocking Lifetime (all features + Kivo Precision).
+        self.activePlan = cached == .free ? .lifetime : cached
+        #else
         self.activePlan = cached
+        #endif
+        var state = bridge.readState()
+        state.activePlan = self.activePlan
+        bridge.writeState(state, notify: nil)
         startTransactionObserver()
     }
 
@@ -93,6 +104,7 @@ public final class SubscriptionManager {
 
     #if DEBUG
     public func activatePreviewPlan(_ tier: KivoPlanTier) {
+        hasExplicitPreviewOverride = true
         applyPlan(tier)
         statusBanner = "Switched preview plan to \(tier.displayName)."
     }
@@ -145,6 +157,13 @@ public final class SubscriptionManager {
                 highest = Self.higherTier(highest, productID.planTier)
             }
         }
+        #if DEBUG
+        if highest == .free {
+            // Keep test unlock active unless developer explicitly selected a different preview tier.
+            applyPlan(hasExplicitPreviewOverride ? activePlan : .lifetime)
+            return
+        }
+        #endif
         applyPlan(highest)
     }
 

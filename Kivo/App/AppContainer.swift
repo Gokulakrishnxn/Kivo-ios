@@ -100,6 +100,11 @@ final class AppContainer {
             await subscriptions.loadProducts()
             speech.activeEngineTier = subscriptions.activeEngineTier
             syncBridgeState()
+            // Automatically install & verify the on-device speech model for immediate offline testing.
+            await modelManager.ensureInstalledIfNeeded(for: subscriptions.activeEngineTier)
+            if subscriptions.activeEngineTier == .precision {
+                await modelManager.ensureInstalledIfNeeded(for: .compact)
+            }
         }
     }
 

@@ -24,7 +24,12 @@ struct OnboardingFlowView: View {
                     KivoLogoLockup(height: 21)
                     Spacer()
                     HStack(spacing: 6) {
-                        ForEach(0..<4, id: \.self) { idx in
+                        #if DEBUG
+                        let totalSteps = 3
+                        #else
+                        let totalSteps = 4
+                        #endif
+                        ForEach(0..<totalSteps, id: \.self) { idx in
                             Capsule()
                                 .fill(idx <= step ? KivoTheme.ink : KivoTheme.hairline)
                                 .frame(width: idx == step ? 24 : 6, height: 6)
@@ -40,7 +45,9 @@ struct OnboardingFlowView: View {
                     welcomeStep.tag(0)
                     permissionsStep.tag(1)
                     keyboardStep.tag(2)
+                    #if !DEBUG
                     planStep.tag(3)
+                    #endif
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
                 .animation(KivoTheme.smoothCurve, value: step)
@@ -338,12 +345,23 @@ struct OnboardingFlowView: View {
                         .background(KivoTheme.ink, in: Capsule())
                 }
 
+                #if DEBUG
+                Button {
+                    container.completeOnboarding()
+                } label: {
+                    Text("Start Testing Kivo (All Features Unlocked)")
+                        .font(KivoTheme.text(15, weight: .semibold))
+                        .foregroundStyle(KivoTheme.ink)
+                        .padding(.vertical, 10)
+                }
+                #else
                 Button("Continue") {
                     withAnimation(KivoTheme.smoothCurve) { step = 3 }
                 }
                 .font(KivoTheme.text(15, weight: .semibold))
                 .foregroundStyle(KivoTheme.ink)
                 .padding(.vertical, 8)
+                #endif
             }
             .padding(.bottom, 22)
         }

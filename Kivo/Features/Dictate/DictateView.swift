@@ -40,7 +40,10 @@ struct DictateView: View {
                         .padding(.bottom, 12)
 
                     modePillStrip
-                        .padding(.bottom, 14)
+                        .padding(.bottom, 12)
+
+                    modelInstallBannerIfNeeded
+                        .padding(.horizontal, KivoTheme.gutter)
 
                     transcriptStageCard
                         .padding(.horizontal, KivoTheme.gutter)
@@ -139,6 +142,59 @@ struct DictateView: View {
             .padding(4)
             .background(KivoTheme.pillTrack, in: Capsule())
             .padding(.horizontal, KivoTheme.gutter)
+        }
+    }
+
+    // MARK: - Live On-Device Model Installation Status Pill
+
+    @ViewBuilder
+    private var modelInstallBannerIfNeeded: some View {
+        let tier = container.subscriptions.activeEngineTier
+        let state = container.modelManager.state(for: tier)
+        switch state {
+        case .preparing(let progress, let stage):
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(KivoTheme.ink)
+                    Text(stage)
+                        .font(KivoTheme.mono(11, weight: .medium))
+                        .foregroundStyle(KivoTheme.ink)
+                        .lineLimit(1)
+                    Spacer()
+                    Text("\(Int(progress * 100))%")
+                        .font(KivoTheme.mono(11, weight: .semibold))
+                        .foregroundStyle(KivoTheme.muted)
+                }
+                ProgressView(value: progress)
+                    .tint(KivoTheme.ink)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .kivoCard(radius: 14)
+            .padding(.bottom, 10)
+        case .failed(let reason):
+            HStack(spacing: 8) {
+                Image(systemName: "arrow.clockwise.circle")
+                    .foregroundStyle(KivoTheme.ink)
+                Text(reason)
+                    .font(KivoTheme.text(12))
+                    .foregroundStyle(KivoTheme.body)
+                    .lineLimit(2)
+                Spacer()
+                Button("Retry") {
+                    Task { await container.modelManager.installOnDevicePackage(for: tier) }
+                }
+                .font(KivoTheme.text(12, weight: .semibold))
+                .foregroundStyle(KivoTheme.ink)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .kivoCard(radius: 14)
+            .padding(.bottom, 10)
+        default:
+            EmptyView()
         }
     }
 

@@ -194,17 +194,17 @@ struct SettingsView: View {
                         .frame(height: 40)
                         .background(KivoTheme.ink, in: Capsule())
                 }
-            case .preparing(let progress):
+            case .preparing(let progress, let stage):
                 VStack(alignment: .leading, spacing: 6) {
                     ProgressView(value: progress)
                         .tint(KivoTheme.ink)
-                    Text("Verifying SHA-256 package (\(Int(progress * 100))%)…")
+                    Text(stage)
                         .font(KivoTheme.mono(11))
                         .foregroundStyle(KivoTheme.muted)
                 }
-            case .verified:
+            case .verified(_, _, let neuralInstalled):
                 HStack {
-                    Label("Offline Ready · SHA-256 Verified", systemImage: "checkmark.circle.fill")
+                    Label(neuralInstalled ? "Neural Model Installed · Offline Ready" : "Offline Ready · SHA-256 Verified", systemImage: "checkmark.circle.fill")
                         .font(KivoTheme.text(12, weight: .semibold))
                         .foregroundStyle(KivoTheme.verified)
                     Spacer()
